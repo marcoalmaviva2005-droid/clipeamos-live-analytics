@@ -19,16 +19,16 @@ CONFIG_FILE = ROOT / "config" / "accounts.json"
 KEEP_S = 30 * 3600
 
 
-def load_config(path=CONFIG_FILE) -> dict:
-    cfg = json.loads(Path(path).read_text(encoding="utf-8"))
+def load_config(path=None) -> dict:
+    cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
     ids = [a["id"] for a in cfg["accounts"]]
     if len(ids) != len(set(ids)):
         raise ValueError("IDs de cuenta repetidos en config/accounts.json")
     return cfg
 
 
-def load_state(path=STATE_FILE) -> dict:
-    path = Path(path)
+def load_state(path=None) -> dict:
+    path = Path(path or STATE_FILE)
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     return {"schema": 1, "accounts": {}}
@@ -64,9 +64,9 @@ def prune(acc_state: dict, now: int) -> None:
     acc_state["created"] = {k: v for k, v in acc_state.get("created", {}).items() if k in seen}
 
 
-def append_totals(t: int, account_id: str, views_sum: int, n_videos: int, followers, root=TOTALS_DIR):
+def append_totals(t: int, account_id: str, views_sum: int, n_videos: int, followers, root=None):
     dt = datetime.fromtimestamp(t, timezone.utc)
-    path = Path(root) / f"{dt:%Y-%m}.csv"
+    path = Path(root or TOTALS_DIR) / f"{dt:%Y-%m}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as f:
