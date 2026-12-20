@@ -59,8 +59,8 @@ def run(args):
 
     if tok["expires_at"] - time.time() < 300:
         print("El access token ha caducado: se refresca (TikTok rota tambien el refresh token).")
-        ck = os.environ.get("TIKTOK_CLIENT_KEY") or input("Client key: ").strip()
-        cs = os.environ.get("TIKTOK_CLIENT_SECRET") or getpass.getpass("Client secret (oculto): ").strip()
+        from authorize import app_credentials  # noqa: E402  (mismo directorio tools/)
+        ck, cs = app_credentials()
         tok.update(tiktok.refresh(ck, cs, tok["refresh_token"]))
         store[args.account_id] = tok
         tokens.save_tokens(key, store)

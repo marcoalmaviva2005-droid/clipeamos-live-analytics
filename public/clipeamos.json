@@ -2,7 +2,7 @@
   "schema": 2,
   "brand": "CLIPEAMOS",
   "simulated": true,
-  "generated_at": "2026-12-20T18:58:34Z",
+  "generated_at": "2026-12-20T19:38:27Z",
   "date": "2026-12-20",
   "timezone": "Europe/Madrid",
   "metric": "Visualizaciones de los vídeos publicados hoy (contador de TikTok en la última lectura)",
@@ -53,7 +53,7 @@
           "url": ""
         }
       ],
-      "measured_at": "2026-12-20T18:48:34Z",
+      "measured_at": "2026-12-20T19:28:27Z",
       "stale": false,
       "error": null
     },
@@ -86,7 +86,7 @@
           "url": ""
         }
       ],
-      "measured_at": "2026-12-20T18:48:34Z",
+      "measured_at": "2026-12-20T19:28:27Z",
       "stale": false,
       "error": null
     },
@@ -109,7 +109,7 @@
           "url": ""
         }
       ],
-      "measured_at": "2026-12-20T18:48:34Z",
+      "measured_at": "2026-12-20T19:28:27Z",
       "stale": false,
       "error": null
     }
