@@ -55,7 +55,7 @@ async function getToken() {
   a.addAction("Guardar");
   a.addCancelAction("Cancelar");
   if ((await a.present()) === -1) return null;
-  const t = a.textFieldValue(0).trim();
+  const t = a.textFieldValue(0).replace(/\s+/g, "");
   if (t) Keychain.set(CONFIG.keychainKey, t);
   return t || null;
 }
@@ -93,7 +93,7 @@ async function loadFeed() {
     req.headers = { Accept: "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28" };
     const token = await getToken();
     if (CONFIG.useToken && !token) throw new Error("Falta el token de GitHub");
-    if (token) req.headers.Authorization = "Bearer " + token;
+    if (token) req.headers.Authorization = "Bearer " + token.trim();
     const data = await req.loadJSON();
     const code = req.response && req.response.statusCode;
     if (code !== 200) throw new Error("HTTP " + code + (data && data.message ? " " + data.message : ""));
@@ -345,16 +345,44 @@ function buildAccessory(w, feed, family) {
   }
 }
 
+// Diagnostico de conexion (no muestra el token, solo su forma)
+async function diagnose() {
+  const lines = [];
+  const t = Keychain.contains(CONFIG.keychainKey) ? Keychain.get(CONFIG.keychainKey) : "";
+  lines.push("Token guardado: " + (t ? "sí" : "NO"));
+  if (t) {
+    lines.push("Longitud: " + t.length + " (lo normal: 93)");
+    lines.push("Empieza por github_pat_: " + (t.startsWith("github_pat_") ? "sí" : "NO"));
+    lines.push("Espacios o saltos de línea: " + (/\s/.test(t) ? "SÍ (mal)" : "no"));
+  }
+  const repo = CONFIG.feedUrl.split("/contents/")[0];
+  for (const [label, url] of [["Token válido (GitHub)", "https://api.github.com/rate_limit"], ["Acceso al repositorio", repo], ["Archivo de datos", CONFIG.feedUrl]]) {
+    try {
+      const r = new Request(url);
+      r.headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+      if (t) r.headers.Authorization = "Bearer " + t.trim();
+      await r.loadString();
+      lines.push(label + ": HTTP " + r.response.statusCode);
+    } catch (e) { lines.push(label + ": error " + e); }
+  }
+  const a = new Alert();
+  a.title = "Diagnóstico CLIPEAMOS";
+  a.message = lines.join("\n");
+  a.addAction("OK");
+  await a.present();
+}
+
 // ---------- PRINCIPAL ----------
 async function run() {
   let family = config.widgetFamily;
   if (config.runsInApp) {
     const m = new Alert();
     m.title = "CLIPEAMOS";
-    ["Vista previa pequeño", "Vista previa mediano", "Vista previa grande", "Cambiar token de GitHub"].forEach((x) => m.addAction(x));
+    ["Vista previa pequeño", "Vista previa mediano", "Vista previa grande", "Cambiar token de GitHub", "Diagnóstico"].forEach((x) => m.addAction(x));
     m.addCancelAction("Cerrar");
     const c = await m.present();
     if (c === -1) return Script.complete();
+    if (c === 4) { await diagnose(); return Script.complete(); }
     if (c === 3) {
       if (Keychain.contains(CONFIG.keychainKey)) Keychain.remove(CONFIG.keychainKey);
       await getToken();
