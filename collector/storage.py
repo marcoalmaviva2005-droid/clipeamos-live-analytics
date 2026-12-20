@@ -1,22 +1,23 @@
-"""Almacenamiento historico en el propio repositorio (gratuito y versionado).
+"""Almacenamiento en el propio repositorio (gratuito; rama 'data').
 
-data/state.json          instantaneas por video de las ultimas ~30 h (para la ventana movil)
-data/totals/AAAA-MM.csv  historico ligero permanente: suma de contadores por cuenta y hora
-public/clipeamos.json    salida que lee el widget
+data/days/AAAA-MM-DD.json  un archivo por dia (hora de Madrid) con los videos publicados ese dia
+                           y la evolucion de sus contadores, hora a hora. Es el historial permanente.
+data/state.json            datos de perfil y hora de la ultima lectura de cada cuenta
+public/clipeamos.json      salida que lee el widget
 """
 from __future__ import annotations
 
-import csv
 import json
-from datetime import datetime, timezone
+from datetime import date as date_cls, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_FILE = ROOT / "data" / "state.json"
-TOTALS_DIR = ROOT / "data" / "totals"
+DAYS_DIR = ROOT / "data" / "days"
 FEED_FILE = ROOT / "public" / "clipeamos.json"
 CONFIG_FILE = ROOT / "config" / "accounts.json"
-KEEP_S = 30 * 3600
+TRACK_DAYS = 7  # cada video se sigue midiendo 7 dias despues de publicarse (para analisis)
 
 
 def load_config(path=None) -> dict:
@@ -24,14 +25,28 @@ def load_config(path=None) -> dict:
     ids = [a["id"] for a in cfg["accounts"]]
     if len(ids) != len(set(ids)):
         raise ValueError("IDs de cuenta repetidos en config/accounts.json")
+    cfg.setdefault("timezone", "Europe/Madrid")
+    cfg.setdefault("daily_goal", 3)
+    cfg.setdefault("milestone", 10000)
     return cfg
 
 
-def load_state(path=None) -> dict:
-    path = Path(path or STATE_FILE)
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {"schema": 1, "accounts": {}}
+def tz(cfg) -> ZoneInfo:
+    return ZoneInfo(cfg["timezone"])
+
+
+def day_of(ts: int, zone: ZoneInfo) -> str:
+    return datetime.fromtimestamp(ts, zone).strftime("%Y-%m-%d")
+
+
+def day_start(ts: int, zone: ZoneInfo) -> int:
+    d = datetime.fromtimestamp(ts, zone)
+    return int(d.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+
+def read_json(path, default):
+    path = Path(path)
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 
 def write_json(path, obj, compact=False):
@@ -39,39 +54,51 @@ def write_json(path, obj, compact=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     if compact:
-        tmp.write_text(json.dumps(obj, separators=(",", ":"), sort_keys=True), encoding="utf-8")
+        tmp.write_text(json.dumps(obj, separators=(",", ":"), sort_keys=True, ensure_ascii=False), encoding="utf-8")
     else:
         tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(path)
 
 
-def add_snapshot(acc_state: dict, t: int, videos: dict) -> None:
-    """videos: {id: (views, create_time)} de una lista COMPLETA."""
-    created = acc_state.setdefault("created", {})
-    for vid, (_, ct) in videos.items():
-        if ct:
-            created[vid] = ct
-    acc_state.setdefault("snapshots", []).append(
-        {"t": t, "ok": True, "v": {vid: views for vid, (views, _) in videos.items()}})
+def load_state(path=None) -> dict:
+    return read_json(path or STATE_FILE, {"schema": 2, "accounts": {}})
 
 
-def prune(acc_state: dict, now: int) -> None:
-    snaps = [s for s in acc_state.get("snapshots", []) if s["t"] >= now - KEEP_S]
-    acc_state["snapshots"] = snaps
-    seen = set()
-    for s in snaps:
-        seen.update(s["v"])
-    acc_state["created"] = {k: v for k, v in acc_state.get("created", {}).items() if k in seen}
+class Days:
+    """Cache de archivos diarios; solo se reescriben los que cambian."""
 
+    def __init__(self, root=None):
+        self.root = Path(root or DAYS_DIR)
+        self.cache, self.dirty = {}, set()
 
-def append_totals(t: int, account_id: str, views_sum: int, n_videos: int, followers, root=None):
-    dt = datetime.fromtimestamp(t, timezone.utc)
-    path = Path(root or TOTALS_DIR) / f"{dt:%Y-%m}.csv"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    new = not path.exists()
-    with path.open("a", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        if new:
-            w.writerow(["utc", "account", "sum_view_count", "public_videos", "followers"])
-        w.writerow([dt.strftime("%Y-%m-%dT%H:%M:%SZ"), account_id, views_sum, n_videos,
-                    "" if followers is None else followers])
+    def get(self, date: str) -> dict:
+        if date not in self.cache:
+            self.cache[date] = read_json(self.root / f"{date}.json", {"date": date, "accounts": {}})
+        return self.cache[date]
+
+    def record(self, zone, aid: str, t: int, videos: dict, since_ts: int) -> None:
+        """Anota una lectura COMPLETA de los videos publicados desde since_ts."""
+        for vid, v in videos.items():
+            day = self.get(day_of(v["created"], zone))
+            rec = day["accounts"].setdefault(aid, {}).setdefault(vid, {"created": v["created"]})
+            rec.update(title=v["title"], url=v["url"])
+            rec.pop("gone", None)
+            pts = rec.setdefault("points", [])
+            pts.append([t, v["views"], v["likes"], v["comments"], v["shares"]])
+            self.dirty.add(day["date"])
+        # Videos seguidos que ya no aparecen en la lista publica: borrados u ocultos.
+        d = date_cls.fromisoformat(day_of(since_ts, zone))
+        last = date_cls.fromisoformat(day_of(t, zone))
+        while d <= last:
+            date = d.isoformat()
+            day = self.get(date)
+            for vid, rec in day["accounts"].get(aid, {}).items():
+                if rec["created"] >= since_ts and vid not in videos and "gone" not in rec:
+                    rec["gone"] = t
+                    self.dirty.add(date)
+            d += timedelta(days=1)
+
+    def save(self) -> None:
+        for date in self.dirty:
+            write_json(self.root / f"{date}.json", self.cache[date], compact=True)
+        self.dirty.clear()

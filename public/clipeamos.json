@@ -1,161 +1,117 @@
 {
-  "schema": 1,
+  "schema": 2,
   "brand": "CLIPEAMOS",
   "simulated": true,
-  "generated_at": "2026-12-20T14:44:31Z",
-  "window_hours": 24,
-  "metric": "Suma de incrementos del contador view_count de cada video publico (API oficial de TikTok)",
+  "generated_at": "2026-12-20T18:58:34Z",
+  "date": "2026-12-20",
+  "timezone": "Europe/Madrid",
+  "metric": "Visualizaciones de los vídeos publicados hoy (contador de TikTok en la última lectura)",
+  "milestone": 10000,
   "total": {
-    "views": 516691,
-    "quality": "aprox",
-    "accounts_counted": 3,
-    "accounts_total": 3
+    "views": 44075,
+    "posted": 6,
+    "goal": 9,
+    "complete": true
   },
   "accounts": [
     {
       "id": "influenciados",
       "name": "INFLUENCIADOS",
       "handle": "@_influenciados",
-      "views": 325211,
-      "quality": "exacta",
-      "window_minutes": 1439,
-      "measured_at": "2026-12-20T14:44:31Z",
-      "baseline_at": "2026-12-19T14:45:55Z",
-      "public_videos": 181,
-      "followers": 34054,
+      "views": 22210,
+      "posted": 3,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "sim-influenciados-0",
+          "published": "2026-12-20T08:30:00Z",
+          "time": "09:30",
+          "views": 14820,
+          "hit": true,
+          "gone": false,
+          "title": "SIMULADO",
+          "url": ""
+        },
+        {
+          "id": "sim-influenciados-1",
+          "published": "2026-12-20T13:00:00Z",
+          "time": "14:00",
+          "views": 6210,
+          "hit": false,
+          "gone": false,
+          "title": "SIMULADO",
+          "url": ""
+        },
+        {
+          "id": "sim-influenciados-2",
+          "published": "2026-12-20T18:15:00Z",
+          "time": "19:15",
+          "views": 1180,
+          "hit": false,
+          "gone": false,
+          "title": "SIMULADO",
+          "url": ""
+        }
+      ],
+      "measured_at": "2026-12-20T18:48:34Z",
       "stale": false,
-      "error": null,
-      "notes": []
+      "error": null
     },
     {
       "id": "redsound",
       "name": "REDSOUND",
       "handle": "@_redsound",
-      "views": 135631,
-      "quality": "aprox",
-      "window_minutes": 1437,
-      "measured_at": "2026-12-20T14:44:31Z",
-      "baseline_at": "2026-12-19T14:47:39Z",
-      "public_videos": 109,
-      "followers": 34013,
+      "views": 11405,
+      "posted": 2,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "sim-redsound-0",
+          "published": "2026-12-20T09:00:00Z",
+          "time": "10:00",
+          "views": 8930,
+          "hit": false,
+          "gone": false,
+          "title": "SIMULADO",
+          "url": ""
+        },
+        {
+          "id": "sim-redsound-1",
+          "published": "2026-12-20T15:30:00Z",
+          "time": "16:30",
+          "views": 2475,
+          "hit": false,
+          "gone": false,
+          "title": "SIMULADO",
+          "url": ""
+        }
+      ],
+      "measured_at": "2026-12-20T18:48:34Z",
       "stale": false,
-      "error": null,
-      "notes": [
-        "1 video(s) ya no publicos: sus vistas de la ventana no se cuentan"
-      ]
+      "error": null
     },
     {
       "id": "almaviva",
       "name": "ALMAVIVA",
       "handle": "@_almaviva",
-      "views": 55849,
-      "quality": "exacta",
-      "window_minutes": 1439,
-      "measured_at": "2026-12-20T14:44:31Z",
-      "baseline_at": "2026-12-19T14:45:12Z",
-      "public_videos": 60,
-      "followers": 30431,
+      "views": 10460,
+      "posted": 1,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "sim-almaviva-0",
+          "published": "2026-12-20T11:00:00Z",
+          "time": "12:00",
+          "views": 10460,
+          "hit": true,
+          "gone": false,
+          "title": "SIMULADO",
+          "url": ""
+        }
+      ],
+      "measured_at": "2026-12-20T18:48:34Z",
       "stale": false,
-      "error": null,
-      "notes": []
-    }
-  ],
-  "series": [
-    {
-      "t": "2026-12-19T15:00:00Z",
-      "views": 25119
-    },
-    {
-      "t": "2026-12-19T16:00:00Z",
-      "views": 27639
-    },
-    {
-      "t": "2026-12-19T17:00:00Z",
-      "views": 28208
-    },
-    {
-      "t": "2026-12-19T18:00:00Z",
-      "views": 29642
-    },
-    {
-      "t": "2026-12-19T19:00:00Z",
-      "views": 32931
-    },
-    {
-      "t": "2026-12-19T20:00:00Z",
-      "views": 34604
-    },
-    {
-      "t": "2026-12-19T21:00:00Z",
-      "views": 32671
-    },
-    {
-      "t": "2026-12-19T22:00:00Z",
-      "views": 31187
-    },
-    {
-      "t": "2026-12-19T23:00:00Z",
-      "views": 29054
-    },
-    {
-      "t": "2026-12-20T00:00:00Z",
-      "views": 12519
-    },
-    {
-      "t": "2026-12-20T01:00:00Z",
-      "views": 12262
-    },
-    {
-      "t": "2026-12-20T02:00:00Z",
-      "views": 12176
-    },
-    {
-      "t": "2026-12-20T03:00:00Z",
-      "views": 11846
-    },
-    {
-      "t": "2026-12-20T04:00:00Z",
-      "views": 12002
-    },
-    {
-      "t": "2026-12-20T05:00:00Z",
-      "views": 13312
-    },
-    {
-      "t": "2026-12-20T06:00:00Z",
-      "views": 14679
-    },
-    {
-      "t": "2026-12-20T07:00:00Z",
-      "views": 13828
-    },
-    {
-      "t": "2026-12-20T08:00:00Z",
-      "views": 13960
-    },
-    {
-      "t": "2026-12-20T09:00:00Z",
-      "views": 16169
-    },
-    {
-      "t": "2026-12-20T10:00:00Z",
-      "views": 17653
-    },
-    {
-      "t": "2026-12-20T11:00:00Z",
-      "views": 20675
-    },
-    {
-      "t": "2026-12-20T12:00:00Z",
-      "views": 23503
-    },
-    {
-      "t": "2026-12-20T13:00:00Z",
-      "views": 23962
-    },
-    {
-      "t": "2026-12-20T14:00:00Z",
-      "views": 27570
+      "error": null
     }
   ]
 }

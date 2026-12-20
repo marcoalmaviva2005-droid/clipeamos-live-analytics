@@ -47,7 +47,7 @@ jobs:
             exit 1
           fi
 
-      - name: Recoger contadores y calcular ventana de 24 h
+      - name: Recoger contadores de los videos publicados hoy
         env:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}

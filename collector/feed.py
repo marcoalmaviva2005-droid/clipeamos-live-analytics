@@ -1,78 +1,76 @@
-"""Construye public/clipeamos.json, el unico archivo que lee el widget."""
+"""Construye public/clipeamos.json (lo que lee el widget).
+
+Metrica: visualizaciones acumuladas de los videos PUBLICADOS HOY (dia natural en la zona
+configurada, Europe/Madrid). Los videos de dias anteriores no cuentan. Cada cifra es el
+contador view_count que devuelve TikTok en la ultima lectura (measured_at), no una estimacion.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from .metrics import hourly_series, rolling_24h, worst_quality
+from . import storage
 
 STALE_S = int(2.5 * 3600)
 
 
-def iso(t):
-    if t is None:
-        return None
-    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def iso(ts):
+    return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ts else None
 
 
-def build_feed(cfg: dict, state: dict, now: int, errors: dict | None = None, simulated=False) -> dict:
-    errors = errors or {}
-    accounts, qualities = [], []
-    series = {}
-    for a in cfg["accounts"]:
-        if not a.get("enabled", True):
+def build_feed(cfg, day, state, now, errors, simulated=False):
+    zone = storage.tz(cfg)
+    goal, milestone = cfg["daily_goal"], cfg["milestone"]
+    accounts, total_views, total_posted, ok = [], 0, 0, 0
+    for acc in cfg["accounts"]:
+        if not acc.get("enabled", True):
             continue
-        acc = state.get("accounts", {}).get(a["id"], {})
-        snaps, created = acc.get("snapshots", []), acc.get("created", {})
-        r = rolling_24h(snaps, created)
-        for k, v in hourly_series(snaps, created, now).items():
-            series[k] = series.get(k, 0) + v
-        last = max((s for s in snaps if s.get("ok")), key=lambda s: s["t"], default=None)
-        stale = r["measured_at"] is not None and now - r["measured_at"] > STALE_S
-        notes = list(r["notes"])
-        if stale:
-            notes.insert(0, "Dato antiguo: la ultima recogida correcta fue hace "
-                            f"{(now - r['measured_at']) / 3600:.1f} h")
-        info = acc.get("info", {})
+        aid = acc["id"]
+        st = state["accounts"].get(aid, {})
+        measured = st.get("measured_at")
+        err = errors.get(aid)
+        vids = []
+        for vid, rec in sorted(day["accounts"].get(aid, {}).items(), key=lambda kv: kv[1]["created"]):
+            last = rec["points"][-1] if rec.get("points") else None
+            views = last[1] if last else None
+            vids.append({
+                "id": vid,
+                "published": iso(rec["created"]),
+                "time": datetime.fromtimestamp(rec["created"], zone).strftime("%H:%M"),
+                "views": views,
+                "hit": views is not None and views >= milestone,
+                "gone": "gone" in rec,
+                "title": rec.get("title", ""),
+                "url": rec.get("url", ""),
+            })
+        views = sum(v["views"] or 0 for v in vids)
+        stale = measured is None or now - measured > STALE_S
+        if not err and not stale:
+            ok += 1
+        total_views += views
+        total_posted += len(vids)
+        info = st.get("info", {})
         accounts.append({
-            "id": a["id"],
-            "name": a.get("name") or info.get("display_name") or a["id"],
-            "handle": a.get("handle") or (("@" + info["username"]) if info.get("username") else None),
-            "views": r["views"],
-            "quality": r["quality"],
-            "window_minutes": r["window_minutes"],
-            "measured_at": iso(r["measured_at"]),
-            "baseline_at": iso(r["baseline_at"]),
-            "public_videos": len(last["v"]) if last else None,
-            "followers": info.get("follower_count"),
+            "id": aid,
+            "name": acc.get("name") or aid,
+            "handle": acc.get("handle") or (("@" + info["username"]) if info.get("username") else ""),
+            "views": views,
+            "posted": len(vids),
+            "goal": goal,
+            "videos": vids,
+            "measured_at": iso(measured),
             "stale": stale,
-            "error": errors.get(a["id"]),
-            "notes": notes,
+            "error": err or (None if measured else "Sin datos todavía"),
         })
-        if r["views"] is not None:
-            qualities.append(r["quality"] if not stale else worst_quality([r["quality"], "aprox"]))
-
-    counted = [x for x in accounts if x["views"] is not None]
-    total_q = worst_quality(qualities)
-    if counted and len(counted) < len(accounts):
-        total_q = worst_quality([total_q, "parcial"])
-    if not counted:
-        total_q = "sin_datos"
-
-    end_bucket = now - now % 3600
-    hours = [end_bucket - 3600 * i for i in range(23, -1, -1)]
     return {
-        "schema": 1,
+        "schema": 2,
         "brand": "CLIPEAMOS",
-        "simulated": bool(simulated),
+        "simulated": simulated,
         "generated_at": iso(now),
-        "window_hours": 24,
-        "metric": "Suma de incrementos del contador view_count de cada video publico (API oficial de TikTok)",
-        "total": {
-            "views": sum(x["views"] for x in counted) if counted else None,
-            "quality": total_q,
-            "accounts_counted": len(counted),
-            "accounts_total": len(accounts),
-        },
+        "date": day["date"],
+        "timezone": cfg["timezone"],
+        "metric": "Visualizaciones de los vídeos publicados hoy (contador de TikTok en la última lectura)",
+        "milestone": milestone,
+        "total": {"views": total_views, "posted": total_posted, "goal": goal * len(accounts),
+                  "complete": ok == len(accounts)},
         "accounts": accounts,
-        "series": [{"t": iso(h), "views": series.get(h)} for h in hours],
     }

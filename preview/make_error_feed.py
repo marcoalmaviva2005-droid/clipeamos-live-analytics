@@ -1,21 +1,23 @@
-"""Genera preview/feed-errores.json (SIMULADO): historial corto, cuenta sin autorizar y dato antiguo."""
+"""Feed SIMULADO de casos limite para la vista previa: cuenta sin autorizar, cuenta sin
+publicaciones, cuenta con 4 publicaciones (una borrada). Uso: python preview/make_error_feed.py"""
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 from collector import storage  # noqa: E402
 from collector.feed import build_feed  # noqa: E402
 
-now = int(time.time())
 cfg = storage.load_config()
-ids = [a["id"] for a in cfg["accounts"]]
-state = {"accounts": {
-    ids[0]: {"created": {"a": now - 9e6}, "snapshots": [
-        {"t": now - 6 * 3600, "ok": True, "v": {"a": 1000}}, {"t": now - 60, "ok": True, "v": {"a": 18450}}]},
-    ids[2]: {"created": {"a": now - 9e6}, "snapshots": [
-        {"t": now - 28 * 3600, "ok": True, "v": {"a": 0}}, {"t": now - 4 * 3600, "ok": True, "v": {"a": 7310}}]},
+now = int(time.time())
+start = storage.day_start(now, storage.tz(cfg))
+mk = lambda h, v, gone=False: dict({"created": min(now - 60, start + int(h * 3600)), "points": [[now, v, 0, 0, 0]]},
+                                   **({"gone": now} if gone else {}))
+day = {"date": storage.day_of(now, storage.tz(cfg)), "accounts": {
+    "influenciados": {"a": mk(8, 25300), "b": mk(11, 9999, gone=True), "c": mk(15, 10000), "d": mk(20, 312)},
 }}
-feed = build_feed(cfg, state, now, errors={ids[1]: "Cuenta sin autorizar (ejecuta tools/authorize.py)"}, simulated=True)
-storage.write_json(Path(__file__).parent / "feed-errores.json", feed)
-print(feed["total"])
+state = {"accounts": {"influenciados": {"measured_at": now}, "redsound": {"measured_at": now}}}
+feed = build_feed(cfg, day, state, now, {"almaviva": "Reautoriza la cuenta"}, simulated=True)
+storage.write_json(ROOT / "preview" / "feed-errores.json", feed)
+print("preview/feed-errores.json escrito")

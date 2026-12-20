@@ -36,8 +36,8 @@ python tools/authorize.py influenciados --no-browser
 
 1. Escribe el client key y el client secret (oculto, no se guarda).
 2. Abre el enlace en una **ventana InPrivate** de Edge (Ctrl+Mayús+N), inicia sesión como **@_influenciados** y acepta.
-3. Responde `s`. El script hace la **prueba real** al momento: perfil, número de vídeos, suma de vistas y los 5 vídeos más vistos.
-4. Para confirmar que los contadores se mueven (base del cálculo de 24 h):
+3. Responde `s`. El script hace la **prueba real** al momento: perfil y vídeos de la última semana con sus vistas, marcando los publicados hoy.
+4. Para confirmar que los contadores se mueven:
 
 ```powershell
 python tools/probe.py influenciados --wait 15
@@ -61,7 +61,7 @@ Si sale "NO devuelve vídeos" o contadores a 0 → el sandbox no da datos reales
 
 5. **Actions → "Recoger vistas TikTok" → Run workflow**. Debe terminar en verde. Después se ejecuta solo cada hora y guarda los datos en la rama `data`.
 
-Durante las primeras 24 h el widget mostrará **"parcial"** con la ventana disponible: es lo correcto.
+Desde la primera ejecución el widget muestra los vídeos publicados hoy con sus vistas reales.
 
 ## D. Widget en el iPhone
 
@@ -75,13 +75,15 @@ Durante las primeras 24 h el widget mostrará **"parcial"** con la ventana dispo
 
 ## Uso diario
 
-* "act. 14:23" = hora del cálculo. En rojo = dato de más de 3 h o una cuenta con error.
-* **≈** = aproximado; "parcial" = ventana distinta de 24 h; sin marca = medición exacta de la ventana indicada.
+* "act. 14:23" = hora de la última lectura. En rojo = dato de más de 3 h o una cuenta con error.
+* Cada cuenta tiene 3 huecos (objetivo diario). Hueco vacío = vídeo aún no publicado hoy; verde = 10.000 vistas o más.
+* A medianoche (hora de Madrid) empieza un día nuevo. El historial de cada día queda en `data/days/` de la rama `data`.
+* Las cifras son el contador de TikTok en la hora indicada; no son estimaciones.
 * Cuenta en rojo con "!" → `python tools/authorize.py <cuenta>` y subir `secrets/tokens.enc`.
 
 ## Cambiar o añadir cuentas
 
-Edita `config/accounts.json`, añade la cuenta como *target user* del sandbox (A.6), autorízala (B) y sube los cambios. El widget mediano muestra las 3 con más vistas; el total incluye todas.
+Edita `config/accounts.json`, añade la cuenta como *target user* del sandbox (A.6), autorízala (B) y sube los cambios. El widget muestra las 3 primeras cuentas de la lista. El objetivo diario y el umbral verde se cambian en `daily_goal` y `milestone`.
 
 ---
 

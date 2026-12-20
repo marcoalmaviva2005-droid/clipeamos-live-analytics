@@ -18,8 +18,8 @@ API = "https://open.tiktokapis.com/v2"
 AUTHORIZE_URL = "https://www.tiktok.com/v2/auth/authorize/"
 SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list"
 USER_FIELDS = "open_id,display_name,username,follower_count,video_count,likes_count"
-VIDEO_FIELDS = "id,create_time,view_count"
-MAX_PAGES = 250  # 5.000 videos por cuenta como tope de seguridad
+VIDEO_FIELDS = "id,create_time,view_count,like_count,comment_count,share_count,title,share_url"
+MAX_PAGES = 10  # solo se leen los videos recientes; 200 como tope de seguridad
 
 
 class TikTokError(Exception):
@@ -102,8 +102,13 @@ def user_info(access_token, fields=USER_FIELDS):
     return _check(payload).get("user") or {}
 
 
-def list_videos(access_token):
-    """Todos los videos publicos con su contador. Lanza TikTokError si no se completa."""
+def recent_videos(access_token, since_ts):
+    """Videos publicos publicados desde since_ts (epoch s), con sus contadores.
+
+    video/list devuelve los videos del mas nuevo al mas antiguo, asi que basta con leer
+    paginas hasta que una pagina entera sea anterior a since_ts (normalmente 1 peticion).
+    Devuelve {id: {...}}. Lanza TikTokError si la lista no se completa.
+    """
     url = f"{API}/video/list/?fields={VIDEO_FIELDS}"
     headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
     videos, cursor = {}, None
@@ -112,11 +117,22 @@ def list_videos(access_token):
         if cursor is not None:
             body["cursor"] = cursor
         data = _check(_request("POST", url, headers=headers, data=json.dumps(body).encode()))
-        for v in data.get("videos") or []:
-            if v.get("id") is None or v.get("view_count") is None:
-                raise TikTokError("La API no devolvio view_count: revisa el scope video.list")
-            videos[str(v["id"])] = (int(v["view_count"]), int(v.get("create_time") or 0))
-        if not data.get("has_more"):
+        page = data.get("videos") or []
+        for v in page:
+            if v.get("id") is None or v.get("view_count") is None or not v.get("create_time"):
+                raise TikTokError("La API no devolvio view_count/create_time: revisa el scope video.list")
+            ct = int(v["create_time"])
+            if ct >= since_ts:
+                videos[str(v["id"])] = {
+                    "created": ct,
+                    "views": int(v["view_count"]),
+                    "likes": int(v.get("like_count") or 0),
+                    "comments": int(v.get("comment_count") or 0),
+                    "shares": int(v.get("share_count") or 0),
+                    "title": (v.get("title") or "")[:80],
+                    "url": v.get("share_url") or "",
+                }
+        if not data.get("has_more") or (page and all(int(v["create_time"]) < since_ts for v in page)):
             return videos
         new_cursor = data.get("cursor")
         if new_cursor is None or new_cursor == cursor:

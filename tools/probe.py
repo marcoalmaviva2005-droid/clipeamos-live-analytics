@@ -3,8 +3,9 @@
 Comprueba, con datos reales:
   1. que el token funciona (y lo refresca si hace falta),
   2. que /v2/user/info/ devuelve el perfil,
-  3. que /v2/video/list/ devuelve TODOS los videos publicos con view_count,
-  4. (opcional) que los contadores suben entre dos lecturas -> el metodo de 24 h es viable.
+  3. que /v2/video/list/ devuelve los videos de la ultima semana con view_count,
+     marcando los publicados HOY (hora de Madrid), que son los que cuenta el widget,
+  4. (opcional) que los contadores suben entre dos lecturas.
 
 Uso:
     python tools/probe.py influenciados
@@ -23,7 +24,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from collector import tiktok, tokens  # noqa: E402
+from collector import storage, tiktok, tokens  # noqa: E402
+
+ZONE = storage.tz(storage.load_config())
 
 
 def fmt(n):
@@ -32,7 +35,8 @@ def fmt(n):
 
 def snapshot(access_token):
     t0 = time.time()
-    videos = tiktok.list_videos(access_token)
+    since = storage.day_start(int(t0), ZONE) - (storage.TRACK_DAYS - 1) * 86400
+    videos = tiktok.recent_videos(access_token, since)
     return videos, time.time() - t0
 
 
@@ -76,17 +80,20 @@ def run(args):
         print(f"AVISO user/info: {e}")
 
     videos, secs = snapshot(tok["access_token"])
-    total = sum(v for v, _ in videos.values())
-    print(f"\nvideo/list: {len(videos)} videos recibidos en {secs:.1f} s ({-(-len(videos) // 20)} peticiones)")
-    print(f"Suma de view_count de todos los videos publicos: {fmt(total)}")
-    if info.get("video_count") is not None and info["video_count"] != len(videos):
-        print(f"AVISO: el perfil dice {info['video_count']} videos y la lista trae {len(videos)}.")
-    top = sorted(videos.items(), key=lambda kv: -kv[1][0])[:5]
-    for vid, (views, ct) in top:
-        print(f"   {datetime.fromtimestamp(ct):%d/%m/%Y}  {fmt(views):>12} vistas  https://www.tiktok.com/video/{vid}")
+    today = storage.day_of(int(time.time()), ZONE)
+    total = sum(v["views"] for v in videos.values())
+    print(f"\nvideo/list: {len(videos)} videos de los ultimos {storage.TRACK_DAYS} dias, leidos en {secs:.1f} s")
+    for vid, v in sorted(videos.items(), key=lambda kv: -kv[1]["created"]):
+        d = datetime.fromtimestamp(v["created"], ZONE)
+        tag = "HOY" if d.strftime("%Y-%m-%d") == today else "   "
+        print(f"   {tag} {d:%d/%m %H:%M}  {fmt(v['views']):>10} vistas  {fmt(v['likes']):>8} likes  {v['url'] or vid}")
+    n_today = sum(1 for v in videos.values()
+                  if storage.day_of(v["created"], ZONE) == today)
+    print(f"Publicados hoy ({today}, hora de Madrid): {n_today} -> "
+          f"{fmt(sum(v['views'] for v in videos.values() if storage.day_of(v['created'], ZONE) == today))} vistas")
     if not videos:
-        print("\nRESULTADO: la API responde pero NO devuelve videos. Si la cuenta tiene videos publicos,")
-        print("el sandbox no esta dando datos reales -> ver docs/INSTALACION.md, anexo A.")
+        print("\nRESULTADO: la API responde pero NO devuelve videos de la ultima semana. Si la cuenta ha")
+        print("publicado en estos dias, el sandbox no esta dando datos reales -> docs/INSTALACION.md, anexo A.")
         return
     if total == 0:
         print("\nRESULTADO: todos los contadores son 0: datos no reales (sandbox).")
@@ -96,14 +103,14 @@ def run(args):
         print(f"\nEsperando {args.wait:g} min para la segunda lectura...")
         time.sleep(args.wait * 60)
         videos2, _ = snapshot(tok["access_token"])
-        total2 = sum(v for v, _ in videos2.values())
-        grew = sum(1 for k, (v, _) in videos2.items() if k in videos and v > videos[k][0])
-        print(f"Segunda lectura: suma {fmt(total2)}  ->  +{fmt(total2 - total)} vistas en {args.wait:g} min;"
+        total2 = sum(v["views"] for v in videos2.values())
+        grew = sum(1 for k, v in videos2.items() if k in videos and v["views"] > videos[k]["views"])
+        print(f"Segunda lectura: +{fmt(total2 - total)} vistas en {args.wait:g} min;"
               f" {grew} videos con el contador en aumento.")
         if total2 > total:
-            print("RESULTADO: contadores reales y en movimiento. El calculo de 24 h es viable.")
+            print("RESULTADO: contadores reales y en movimiento.")
         else:
-            print("RESULTADO: sin cambios en este intervalo (normal si la cuenta tiene poca actividad ahora mismo).")
+            print("RESULTADO: sin cambios en este intervalo (normal si ahora hay poca actividad).")
     else:
         print("\nRESULTADO: datos reales recibidos. Para confirmar que se actualizan, repite con --wait 15.")
 

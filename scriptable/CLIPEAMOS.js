@@ -2,19 +2,19 @@
 // icon-color: red; icon-glyph: chart-line;
 // =====================================================================
 //  CLIPEAMOS LIVE ANALYTICS — widget para Scriptable (iOS)
-//  Muestra las visualizaciones de las ultimas 24 h de cada cuenta.
-//  Los datos los calcula el recolector de GitHub Actions cada hora.
+//  Visualizaciones de los vídeos PUBLICADOS HOY (hora de Madrid) en cada cuenta.
+//  Los datos los lee el recolector de GitHub Actions cada hora.
 // =====================================================================
 
 // ---------- CONFIGURACION (edita solo esto) ----------
 const CONFIG = {
   // Repositorio privado: URL de la API de GitHub (necesita token en el Llavero).
-  // Repositorio publico: puedes usar la URL raw.githubusercontent.com y poner useToken:false.
   feedUrl: "https://api.github.com/repos/TU_USUARIO/clipeamos-live-analytics/contents/public/clipeamos.json?ref=data",
   useToken: true,
   keychainKey: "clipeamos.github.token", // el token NO se escribe en este archivo
   refreshMinutes: 30,                    // sugerencia a iOS; iOS decide el momento real
   staleHours: 3,                         // a partir de aqui el dato se marca como antiguo
+  timeZone: "Europe/Madrid",
 };
 
 // ---------- IDENTIDAD VISUAL ----------
@@ -24,6 +24,9 @@ const COL = {
   sub: new Color("#9A9AA0"),
   faint: new Color("#2A2A2E"),
   red: new Color("#FF2D3F"),
+  green: new Color("#22D468"),
+  greenBg: new Color("#22D468", 0.16),
+  slot: new Color("#FFFFFF", 0.07),
 };
 const F = {
   brand: (s) => Font.heavySystemFont(s),
@@ -57,21 +60,28 @@ async function getToken() {
   return t || null;
 }
 
+function todayKey(d = new Date()) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  } catch (e) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+}
+
 // DATOS SIMULADOS: solo se usan mientras feedUrl no esta configurada (sale la etiqueta SIMULADO).
 function demoFeed() {
   const now = Date.now();
-  const series = Array.from({ length: 24 }, (_, i) => {
-    const h = new Date(now - (23 - i) * 3.6e6).getHours();
-    return { t: new Date(now - (23 - i) * 3.6e6).toISOString(),
-      views: Math.round(9000 + 21000 * Math.max(0, 1 - Math.abs(h - 21) / 12)) };
-  });
-  const acc = (id, name, handle, views, quality) => ({ id, name, handle, views, quality,
-    window_minutes: 1439, error: null, notes: [] });
-  return { simulated: true, generated_at: new Date(now - 7 * 60000).toISOString(),
-    total: { views: 516691, quality: "aprox", accounts_counted: 3, accounts_total: 3 },
-    accounts: [acc("c1", "CLIPEAMOS", "@cuenta1", 325211, "exacta"),
-      acc("c2", "CUENTA 2", "@cuenta2", 135631, "aprox"),
-      acc("c3", "CUENTA 3", "@cuenta3", 55849, "exacta")], series };
+  const v = (time, views) => ({ time, views, hit: views >= 10000, gone: false });
+  const acc = (id, name, handle, videos) => ({ id, name, handle, goal: 3, videos, posted: videos.length,
+    views: videos.reduce((s, x) => s + x.views, 0), error: null, stale: false });
+  const accounts = [
+    acc("influenciados", "INFLUENCIADOS", "@_influenciados", [v("09:30", 14820), v("14:00", 6210), v("19:15", 1180)]),
+    acc("redsound", "REDSOUND", "@_redsound", [v("10:00", 8930), v("16:30", 2475)]),
+    acc("almaviva", "ALMAVIVA", "@_almaviva", [v("12:00", 10460)]),
+  ];
+  return { simulated: true, generated_at: new Date(now - 7 * 60000).toISOString(), date: todayKey(),
+    milestone: 10000, accounts,
+    total: { views: accounts.reduce((s, a) => s + a.views, 0), posted: 6, goal: 9, complete: true } };
 }
 
 async function loadFeed() {
@@ -87,16 +97,26 @@ async function loadFeed() {
     const data = await req.loadJSON();
     const code = req.response && req.response.statusCode;
     if (code !== 200) throw new Error("HTTP " + code + (data && data.message ? " " + data.message : ""));
-    if (!data || !Array.isArray(data.accounts)) throw new Error("Formato inesperado");
+    if (!data || !Array.isArray(data.accounts) || data.schema !== 2) throw new Error("Formato inesperado");
     fm.writeString(CACHE, JSON.stringify(data));
     return { data, error: null, cached: false };
   } catch (e) {
     error = String(e.message || e);
   }
   if (fm.fileExists(CACHE)) {
-    return { data: JSON.parse(fm.readString(CACHE)), error, cached: true };
+    const data = JSON.parse(fm.readString(CACHE));
+    if (data.schema === 2) return { data, error, cached: true };
   }
   return { data: null, error, cached: true };
+}
+
+// Pasada la medianoche, hasta la siguiente lectura, el dia nuevo empieza vacio
+// (nunca se muestran los videos de ayer como si fueran de hoy).
+function forToday(feed) {
+  if (!feed || feed.date === todayKey()) return feed;
+  const accounts = feed.accounts.map((a) => Object.assign({}, a, { videos: [], posted: 0, views: 0 }));
+  return Object.assign({}, feed, { accounts, newDay: true,
+    total: { views: 0, posted: 0, goal: feed.total.goal, complete: false } });
 }
 
 // ---------- FORMATO ----------
@@ -111,8 +131,6 @@ function compact(n) {
   if (a >= 1e4) return dec(n / 1e3, a >= 1e5 ? 0 : 1) + " K";
   return group(n);
 }
-function mark(q) { return q === "exacta" ? "" : (q === "sin_datos" ? "" : "≈"); }
-function valueText(views, q) { return views === null || views === undefined ? "—" : mark(q) + compact(views); }
 function hhmm(iso) {
   const d = new Date(iso);
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
@@ -120,23 +138,16 @@ function hhmm(iso) {
 function ageHours(iso) { return (Date.now() - new Date(iso).getTime()) / 3.6e6; }
 function updatedLabel(feed, res) {
   if (!feed) return "sin conexión";
+  if (feed.newDay) return "nuevo día · esperando lectura";
   const h = ageHours(feed.generated_at);
   if (h >= CONFIG.staleHours) return "dato de hace " + Math.floor(h) + " h";
   return "act. " + hhmm(feed.generated_at) + (res.cached ? " · caché" : "");
 }
-function isAlert(feed, res) {
-  return !feed || ageHours(feed.generated_at) >= CONFIG.staleHours ||
-    feed.accounts.some((a) => a.error);
+function isAlert(feed) {
+  return !feed || ageHours(feed.generated_at) >= CONFIG.staleHours || feed.accounts.some((a) => a.error);
 }
-// Con mas cuentas de las que caben, se muestran las de mas vistas (el total las incluye todas).
-function topAccounts(feed, k) {
-  if (!feed) return [];
-  if (feed.accounts.length <= k) return feed.accounts;
-  return [...feed.accounts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, k);
-}
-function qualityLabel(q) {
-  return { exacta: "", aprox: "aprox.", parcial: "parcial", sin_datos: "acumulando" }[q] || "";
-}
+function totalOf(feed) { return feed ? feed.total : { views: null, posted: 0, goal: 9, complete: false }; }
+function countText(t) { return t.posted + "/" + t.goal + " vídeos"; }
 
 // ---------- PIEZAS ----------
 function txt(stack, s, font, color, opts = {}) {
@@ -146,7 +157,6 @@ function txt(stack, s, font, color, opts = {}) {
   if (opts.right) t.rightAlignText();
   return t;
 }
-// Linea de texto alineada a la izquierda (o derecha) dentro de una pila vertical.
 function blk(parent, s, font, color, opts = {}) {
   const h = parent.addStack();
   if (opts.right) h.addSpacer();
@@ -165,44 +175,55 @@ function brand(stack, size) {
   row.addSpacer();
   return row;
 }
-// Etiqueta visible cuando los datos son simulados (nunca se confunden con reales).
 function simBadge(stack, size) {
   const b = stack.addStack();
   b.borderColor = COL.red; b.borderWidth = 1; b.cornerRadius = 3;
   b.setPadding(1, 3, 1, 3);
   txt(b, "SIMULADO", F.label(size), COL.red);
 }
-function shareBar(stack, width, share) {
-  const track = stack.addStack();
-  track.size = new Size(width, 3);
-  track.backgroundColor = COL.faint; track.cornerRadius = 1.5;
-  const w = Math.max(0, Math.min(width, Math.round(width * share)));
-  if (w > 0) {
-    const fill = track.addStack();
-    fill.size = new Size(w, 3); fill.backgroundColor = COL.red; fill.cornerRadius = 1.5;
+// Marcador de cumplimiento: un punto por video del objetivo (rojo = publicado, gris = pendiente)
+function goalDots(stack, posted, goal, d) {
+  const row = stack.addStack(); row.centerAlignContent();
+  for (let i = 0; i < goal; i++) {
+    const dot = row.addStack(); dot.size = new Size(d, d); dot.cornerRadius = d / 2;
+    dot.backgroundColor = i < posted ? COL.red : COL.faint;
+    if (i < goal - 1) row.addSpacer(Math.max(2, Math.round(d / 2)));
   }
-  track.addSpacer();
+  return row;
 }
-function sparkline(series, w, h) {
-  const ctx = new DrawContext();
-  ctx.size = new Size(w, h); ctx.opaque = false; ctx.respectScreenScale = true;
-  const vals = series.map((p) => p.views);
-  const max = Math.max(1, ...vals.filter((v) => v !== null));
-  const n = vals.length, gap = 2, bw = (w - gap * (n - 1)) / n;
-  vals.forEach((v, i) => {
-    const x = i * (bw + gap);
-    if (v === null) {
-      ctx.setFillColor(COL.faint);
-      ctx.fillRect(new Rect(x, h - 2, bw, 2));
-      return;
+// Hueco de una publicacion: vacio si aun no se ha publicado; verde al llegar al hito.
+function slot(stack, video, w, h, opts = {}) {
+  const s = stack.addStack();
+  s.size = new Size(w, h); s.cornerRadius = 5; s.layoutVertically(); s.centerAlignContent();
+  s.setPadding(0, 5, 0, 5);
+  if (!video) {
+    s.borderColor = COL.faint; s.borderWidth = 1;
+    blk(s, opts.label || "", F.small(opts.font || 10), COL.faint);
+    return s;
+  }
+  s.backgroundColor = video.hit ? COL.greenBg : COL.slot;
+  if (video.hit) { s.borderColor = COL.green; s.borderWidth = 1; }
+  if (opts.time) blk(s, video.time + (video.gone ? " · borrado" : ""), F.small(8), COL.sub);
+  blk(s, compact(video.views), F.num(opts.font || 11), video.hit ? COL.green : (video.gone ? COL.sub : COL.ink), { scale: 0.6 });
+  return s;
+}
+function slots(stack, a, totalW, h, opts = {}) {
+  const row = stack.addStack();
+  const n = a.goal || 3, gap = 4;
+  const w = Math.floor((totalW - gap * (n - 1)) / n);
+  const vids = a.videos || [];
+  for (let i = 0; i < n; i++) {
+    let v = vids[i];
+    // Si hay mas publicaciones que el objetivo, el ultimo hueco las agrupa
+    if (i === n - 1 && vids.length > n) {
+      const extra = vids.slice(n - 1);
+      const sum = extra.reduce((s, x) => s + (x.views || 0), 0);
+      v = { time: "+" + extra.length + " vídeos", views: sum, hit: extra.some((x) => x.hit), gone: false };
     }
-    const bh = Math.max(2, (v / max) * h);
-    ctx.setFillColor(i === n - 1 ? COL.red : new Color("#FF2D3F", 0.55));
-    const p = new Path();
-    p.addRoundedRect(new Rect(x, h - bh, bw, bh), 1.5, 1.5);
-    ctx.addPath(p); ctx.fillPath();
-  });
-  return ctx.getImage();
+    slot(row, v, w, h, Object.assign({ label: "" }, opts));
+    if (i < n - 1) row.addSpacer(gap);
+  }
+  return row;
 }
 
 // ---------- TAMAÑOS ----------
@@ -211,64 +232,60 @@ function buildSmall(w, feed, res) {
   brand(w, 11);
   w.addSpacer(6);
   const lab = w.addStack(); lab.centerAlignContent();
-  txt(lab, "VISTAS · 24 H", F.label(9), COL.sub);
+  txt(lab, "VISTAS DE HOY", F.label(9), COL.sub);
   lab.addSpacer();
   if (feed && feed.simulated) simBadge(lab, 7);
-  const total = feed ? feed.total : { views: null, quality: "sin_datos" };
-  blk(w, valueText(total.views, total.quality), F.hero(30), COL.ink, { scale: 0.5 });
+  const t = totalOf(feed);
+  blk(w, compact(t.views), F.hero(30), COL.ink, { scale: 0.5 });
+  blk(w, countText(t), F.small(9), COL.sub);
   w.addSpacer();
-  const accs = topAccounts(feed, 3);
-  accs.forEach((a) => {
+  (feed ? feed.accounts : []).slice(0, 3).forEach((a) => {
     const r = w.addStack(); r.centerAlignContent();
-    const dot = r.addStack(); dot.size = new Size(3, 9); dot.backgroundColor = a.error ? COL.red : COL.faint;
+    txt(r, a.name, F.small(10), a.error ? COL.red : COL.sub, { scale: 0.7 });
     r.addSpacer(4);
-    txt(r, a.name, F.small(10), COL.sub);
+    goalDots(r, a.posted, a.goal, 4);
     r.addSpacer();
-    txt(r, valueText(a.views, a.quality), F.num(11), COL.ink, { right: true });
+    txt(r, compact(a.views), F.num(11), a.videos.some((v) => v.hit) ? COL.green : COL.ink, { right: true });
     w.addSpacer(2);
   });
-  w.addSpacer(4);
-  blk(w, updatedLabel(feed, res), F.small(8), isAlert(feed, res) ? COL.red : COL.sub);
+  w.addSpacer(3);
+  blk(w, updatedLabel(feed, res), F.small(8), isAlert(feed) ? COL.red : COL.sub);
 }
 
 function buildMedium(w, feed, res) {
   w.setPadding(14, 16, 14, 16);
   const row = w.addStack();
-  // Columna izquierda: marca + total
-  const L = row.addStack(); L.layoutVertically(); L.size = new Size(120, 0);
+  const LW = 104;
+  const L = row.addStack(); L.layoutVertically(); L.size = new Size(LW, 0);
   brand(L, 12);
   if (feed && feed.simulated) { L.addSpacer(4); const sb = L.addStack(); simBadge(sb, 8); sb.addSpacer(); }
   L.addSpacer();
-  blk(L, "VISTAS · 24 H", F.label(9), COL.sub);
-  const total = feed ? feed.total : { views: null, quality: "sin_datos" };
-  blk(L, valueText(total.views, total.quality), F.hero(36), COL.ink, { scale: 0.45 });
-  const q = qualityLabel(total.quality);
-  blk(L, q ? q : "total " + (feed ? feed.total.accounts_counted : 0) + " cuentas", F.small(9), q ? COL.red : COL.sub);
+  blk(L, "VISTAS DE HOY", F.label(9), COL.sub);
+  const t = totalOf(feed);
+  blk(L, compact(t.views), F.hero(32), COL.ink, { scale: 0.45 });
+  blk(L, countText(t), F.small(10), COL.sub);
   L.addSpacer();
-  blk(L, updatedLabel(feed, res), F.small(9), isAlert(feed, res) ? COL.red : COL.sub);
+  blk(L, updatedLabel(feed, res), F.small(9), isAlert(feed) ? COL.red : COL.sub, { scale: 0.8 });
 
-  row.addSpacer(12);
+  row.addSpacer(10);
   const sep = row.addStack(); sep.size = new Size(1, 0); sep.backgroundColor = COL.faint;
-  row.addSpacer(12);
+  row.addSpacer(10);
 
-  // Columna derecha: cuentas
   const R = row.addStack(); R.layoutVertically();
-  const accs = topAccounts(feed, 3);
-  const max = Math.max(1, ...accs.map((a) => a.views || 0));
-  const barW = WIDE - 32 - 120 - 25 - 4;
-  R.addSpacer();
+  const RW = WIDE - 32 - LW - 21;
+  const accs = feed ? feed.accounts.slice(0, 3) : [];
+  if (!accs.length) blk(R, res.error || "Sin datos", F.small(11), COL.red, { lines: 3 });
   accs.forEach((a, i) => {
     const line = R.addStack(); line.centerAlignContent();
-    txt(line, a.name, F.label(13), COL.ink, { scale: 0.8 });
-    if (a.error) { line.addSpacer(3); txt(line, "!", F.brand(12), COL.red); }
+    txt(line, a.name, F.label(11), a.error ? COL.red : COL.ink, { scale: 0.7 });
+    line.addSpacer(5);
+    txt(line, a.posted + "/" + a.goal, F.small(9), COL.sub);
     line.addSpacer();
-    txt(line, valueText(a.views, a.quality), F.num(15), COL.ink, { right: true });
-    R.addSpacer(4);
-    shareBar(R, barW, (a.views || 0) / max);
+    txt(line, compact(a.views), F.num(12), COL.ink, { right: true });
+    R.addSpacer(3);
+    slots(R, a, RW, 15, { font: 9 });
     if (i < accs.length - 1) R.addSpacer();
   });
-  if (!accs.length) blk(R, res.error || "Sin datos", F.small(11), COL.red, { lines: 3 });
-  R.addSpacer();
 }
 
 function buildLarge(w, feed, res) {
@@ -278,61 +295,53 @@ function buildLarge(w, feed, res) {
   if (feed && feed.simulated) simBadge(head, 9);
   else txt(head, "LIVE ANALYTICS", F.label(9), COL.sub);
   w.addSpacer(8);
-  blk(w, "VISTAS EN LAS ÚLTIMAS 24 H", F.label(10), COL.sub);
-  const total = feed ? feed.total : { views: null, quality: "sin_datos" };
-  blk(w, valueText(total.views, total.quality), F.hero(46), COL.ink, { scale: 0.5 });
-  const q = qualityLabel(total.quality);
-  blk(w, (total.views !== null ? group(total.views) + " visualizaciones" : "Esperando datos") + (q ? " · " + q : ""),
-    F.small(11), q ? COL.red : COL.sub);
-  const n = feed ? feed.accounts.length : 0;
+  blk(w, "VISTAS DE LOS VÍDEOS PUBLICADOS HOY", F.label(10), COL.sub);
+  const t = totalOf(feed);
+  const hero = w.addStack(); hero.bottomAlignContent();
+  txt(hero, compact(t.views), F.hero(44), COL.ink, { scale: 0.5 });
+  hero.addSpacer();
+  const cnt = hero.addStack(); cnt.layoutVertically();
+  blk(cnt, t.posted + "/" + t.goal, F.num(20), COL.ink, { right: true });
+  blk(cnt, "vídeos", F.small(10), COL.sub, { right: true });
+  w.addSpacer(10);
   const inner = WIDE - 36;
-  if (feed && feed.series && n <= 3) {
-    w.addSpacer(8);
-    const img = w.addImage(sparkline(feed.series, inner, 34));
-    img.imageSize = new Size(inner, 34);
-    const ax = w.addStack();
-    txt(ax, "hace 24 h", F.small(8), COL.sub); ax.addSpacer(); txt(ax, "vistas por hora", F.small(8), COL.sub);
-    ax.addSpacer(); txt(ax, "ahora", F.small(8), COL.sub);
-  }
-  w.addSpacer(8);
-  const accs = topAccounts(feed, n <= 3 ? 3 : 4);
-  const max = Math.max(1, ...accs.map((a) => a.views || 0));
-  const sum = Math.max(1, total.views || 0);
-  accs.forEach((a) => {
+  const accs = feed ? feed.accounts.slice(0, 3) : [];
+  if (!accs.length) blk(w, res.error || "Sin datos", F.small(12), COL.red, { lines: 3 });
+  accs.forEach((a, i) => {
     const line = w.addStack(); line.centerAlignContent();
     const names = line.addStack(); names.layoutVertically();
-    blk(names, a.name + (a.error ? "  !" : ""), F.label(14), a.error ? COL.red : COL.ink);
-    blk(names, a.error ? a.error : (a.handle || "") + (qualityLabel(a.quality) ? " · " + qualityLabel(a.quality) : ""),
-      F.small(10), a.error ? COL.red : COL.sub);
+    blk(names, a.name, F.label(14), a.error ? COL.red : COL.ink);
+    blk(names, a.error ? a.error : a.handle || "", F.small(10), a.error ? COL.red : COL.sub);
     line.addSpacer();
-    const nums = line.addStack(); nums.layoutVertically();
-    blk(nums, valueText(a.views, a.quality), F.num(18), COL.ink, { right: true });
-    blk(nums, a.views !== null ? Math.round((a.views / sum) * 100) + " %" : "", F.small(10), COL.sub, { right: true });
-    w.addSpacer(3);
-    shareBar(w, inner, (a.views || 0) / max);
-    w.addSpacer(6);
+    const nums = line.addStack(); nums.layoutVertically(); nums.size = new Size(84, 0);
+    blk(nums, compact(a.views), F.num(18), COL.ink, { right: true });
+    const g = nums.addStack(); g.addSpacer(); goalDots(g, a.posted, a.goal, 5);
+    w.addSpacer(5);
+    slots(w, a, inner, 30, { time: true, font: 12, label: "pendiente" });
+    if (i < accs.length - 1) w.addSpacer(9);
   });
   w.addSpacer();
-  const foot = w.addStack();
-  const win = feed && feed.accounts[0] && feed.accounts[0].window_minutes;
-  txt(foot, updatedLabel(feed, res), F.small(9), isAlert(feed, res) ? COL.red : COL.sub);
+  const foot = w.addStack(); foot.centerAlignContent();
+  txt(foot, updatedLabel(feed, res), F.small(9), isAlert(feed) ? COL.red : COL.sub);
   foot.addSpacer();
-  if (win) txt(foot, "ventana " + Math.floor(win / 60) + " h " + (win % 60) + " min", F.small(9), COL.sub);
+  const dot = foot.addStack(); dot.size = new Size(6, 6); dot.cornerRadius = 3; dot.backgroundColor = COL.green;
+  foot.addSpacer(4);
+  txt(foot, compact((feed && feed.milestone) || 10000) + " vistas", F.small(9), COL.sub);
 }
 
 function buildAccessory(w, feed, family) {
-  const total = feed ? feed.total : { views: null, quality: "sin_datos" };
+  const t = totalOf(feed);
   if (family === "accessoryInline") {
-    txt(w, "CLIPEAMOS " + valueText(total.views, total.quality) + " · 24 h", F.label(12), COL.ink);
+    txt(w, "CLIPEAMOS " + compact(t.views) + " · " + t.posted + "/" + t.goal, F.label(12), COL.ink);
   } else if (family === "accessoryCircular") {
     w.addSpacer();
-    txt(w, "24H", F.label(8), COL.ink).centerAlignText();
-    txt(w, valueText(total.views, total.quality).replace(" ", ""), F.hero(13), COL.ink, { scale: 0.5 }).centerAlignText();
+    txt(w, t.posted + "/" + t.goal, F.label(9), COL.ink).centerAlignText();
+    txt(w, compact(t.views).replace(" ", ""), F.hero(13), COL.ink, { scale: 0.5 }).centerAlignText();
     w.addSpacer();
   } else {
-    blk(w, "CLIPEAMOS · 24 H", F.brand(11), COL.ink);
-    blk(w, valueText(total.views, total.quality), F.hero(22), COL.ink, { scale: 0.6 });
-    blk(w, feed ? "act. " + hhmm(feed.generated_at) : "sin datos", F.small(10), COL.ink);
+    blk(w, "CLIPEAMOS · HOY", F.brand(11), COL.ink);
+    blk(w, compact(t.views), F.hero(22), COL.ink, { scale: 0.6 });
+    blk(w, countText(t) + (feed ? " · " + hhmm(feed.generated_at) : ""), F.small(10), COL.ink);
   }
 }
 
@@ -354,7 +363,7 @@ async function run() {
   }
   family = family || "medium";
   const res = await loadFeed();
-  const feed = res.data;
+  const feed = forToday(res.data);
   const w = new ListWidget();
   w.backgroundColor = COL.bg;
   w.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60000);

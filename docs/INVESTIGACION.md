@@ -2,6 +2,13 @@
 
 Verificado el 20/12/2026 en la documentación oficial. Cada punto indica de dónde sale.
 
+> **Cambio de métrica (20/12/2026).** La métrica principal ya no es la ventana móvil de 24 h, sino las
+> **visualizaciones de los vídeos publicados hoy** (día natural, Europe/Madrid). Es más simple y exacta:
+> para cada vídeo de hoy basta su `view_count` actual, que da directamente `video/list` (ordenado del más
+> nuevo al más antiguo, así que suele bastar 1 petición por cuenta). No hace falta comparar instantáneas.
+> Se sigue midiendo cada vídeo durante 7 días y su evolución queda en `data/days/`. Las secciones sobre
+> la ventana de 24 h se conservan como contexto.
+
 ## 1. ¿Da TikTok la métrica "vistas de la cuenta en las últimas 24 h"?
 
 **No, en ninguna API accesible para este caso.** Lo comprobé uno por uno:
