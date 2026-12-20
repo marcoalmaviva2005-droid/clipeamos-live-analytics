@@ -9,7 +9,7 @@
 // ---------- CONFIGURACION (edita solo esto) ----------
 const CONFIG = {
   // Repositorio privado: URL de la API de GitHub (necesita token en el Llavero).
-  feedUrl: "https://api.github.com/repos/TU_USUARIO/clipeamos-live-analytics/contents/public/clipeamos.json?ref=data",
+  feedUrl: "https://api.github.com/repos/marcoalmaviva2005-droid/clipeamos-live-analytics/contents/public/clipeamos.json?ref=data",
   useToken: true,
   keychainKey: "clipeamos.github.token", // el token NO se escribe en este archivo
   refreshMinutes: 30,                    // sugerencia a iOS; iOS decide el momento real

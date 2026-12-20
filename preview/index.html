@@ -137,7 +137,7 @@ async function render(code, family, label, feedUrl){
   const code = await (await fetch("../scriptable/CLIPEAMOS.js",{cache:"no-store"})).text();
   for (const f of ["small","medium","large"]) await render(code, f, f + " · feed public/clipeamos.json", "/public/clipeamos.json");
   for (const f of ["medium","large"]) await render(code, f, f + " · casos de error", "/preview/feed-errores.json");
-  for (const f of ["medium","accessoryRectangular","accessoryCircular","accessoryInline"]) await render(code, f, f + " · demo integrada");
+  for (const f of ["medium","accessoryRectangular","accessoryCircular","accessoryInline"]) await render(code, f, f + " · demo integrada", "TU_USUARIO");
   document.title += " ✓";
 })();
 </script>
