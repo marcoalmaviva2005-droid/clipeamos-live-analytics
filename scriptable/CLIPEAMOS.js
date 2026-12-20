@@ -365,6 +365,15 @@ async function diagnose() {
       lines.push(label + ": HTTP " + r.response.statusCode);
     } catch (e) { lines.push(label + ": error " + e); }
   }
+  if (t) {
+    try {
+      const r = new Request("https://api.github.com/user");
+      r.headers = { Accept: "application/vnd.github+json", Authorization: "Bearer " + t.trim() };
+      const u = await r.loadJSON();
+      lines.push("Cuenta del token: " + (u.login || "HTTP " + r.response.statusCode));
+    } catch (e) { lines.push("Cuenta del token: error " + e); }
+    lines.push("Termina en: …" + t.trim().slice(-4));
+  }
   const a = new Alert();
   a.title = "Diagnóstico CLIPEAMOS";
   a.message = lines.join("\n");
