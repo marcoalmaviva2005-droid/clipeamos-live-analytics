@@ -20,9 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -61,7 +61,7 @@ jobs:
           git config user.name "clipeamos-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan data-tmp
-          git rm -r -q --cached .
+          git rm -r -q --cached -f .
           git add -f data public
           git commit -q -m "datos $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3 4 5; do
