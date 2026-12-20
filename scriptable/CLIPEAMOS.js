@@ -8,9 +8,9 @@
 
 // ---------- CONFIGURACION (edita solo esto) ----------
 const CONFIG = {
-  // Repositorio privado: URL de la API de GitHub (necesita token en el Llavero).
-  feedUrl: "https://api.github.com/repos/marcoalmaviva2005-droid/clipeamos-live-analytics/contents/public/clipeamos.json?ref=data",
-  useToken: true,
+  // Repositorio publico: el widget lee el archivo directamente, sin token.
+  feedUrl: "https://raw.githubusercontent.com/marcoalmaviva2005-droid/clipeamos-live-analytics/data/public/clipeamos.json",
+  useToken: false,
   keychainKey: "clipeamos.github.token", // el token NO se escribe en este archivo
   refreshMinutes: 30,                    // sugerencia a iOS; iOS decide el momento real
   staleHours: 3,                         // a partir de aqui el dato se marca como antiguo
@@ -387,7 +387,9 @@ async function run() {
   if (config.runsInApp) {
     const m = new Alert();
     m.title = "CLIPEAMOS";
-    ["Vista previa pequeño", "Vista previa mediano", "Vista previa grande", "Cambiar token de GitHub", "Diagnóstico"].forEach((x) => m.addAction(x));
+    const opts = ["Vista previa pequeño", "Vista previa mediano", "Vista previa grande"];
+    if (CONFIG.useToken) opts.push("Cambiar token de GitHub", "Diagnóstico");
+    opts.forEach((x) => m.addAction(x));
     m.addCancelAction("Cerrar");
     const c = await m.present();
     if (c === -1) return Script.complete();

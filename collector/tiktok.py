@@ -130,7 +130,7 @@ def recent_videos(access_token, since_ts):
                     "comments": int(v.get("comment_count") or 0),
                     "shares": int(v.get("share_count") or 0),
                     "title": (v.get("title") or "")[:80],
-                    "url": v.get("share_url") or "",
+                    "url": (v.get("share_url") or "").split("?")[0],
                 }
         if not data.get("has_more") or (page and all(int(v["create_time"]) < since_ts for v in page)):
             return videos
