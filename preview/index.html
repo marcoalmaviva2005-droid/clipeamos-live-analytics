@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CLIPEAMOS — vista previa del widget</title>
+<style>
+  body { background:#d9d9de; font-family:-apple-system, "Segoe UI", sans-serif; margin:24px; color:#111; }
+  h1 { font-size:18px; margin:0 0 4px; } p { margin:0 0 18px; font-size:13px; color:#555; }
+  .grid { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+  .cell { display:flex; flex-direction:column; gap:6px; font-size:12px; color:#444; }
+  .widget { border-radius:22px; overflow:hidden; box-sizing:border-box; display:flex; flex-direction:column;
+            align-items:center; color:#fff; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .acc { border-radius:14px; background:#1c1c1e; }
+  .st { display:flex; min-width:0; min-height:0; box-sizing:border-box; flex:0 0 auto; }
+  .tx { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; line-height:1.2; }
+  .err { color:#c00; font-family:monospace; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<h1>CLIPEAMOS — vista previa (aproximada) del widget de Scriptable</h1>
+<p>Ejecuta el código real de <code>scriptable/CLIPEAMOS.js</code> con una imitación de la API de Scriptable. Las medidas son las de un iPhone de 6,1". Los datos son SIMULADOS.</p>
+<div class="grid" id="out"></div>
+<script>
+const SIZES = { small:[158,158], medium:[338,158], large:[338,354],
+  accessoryRectangular:[160,72], accessoryCircular:[72,72], accessoryInline:[240,22] };
+
+class Color { constructor(hex, a=1){ this.hex=hex; this.a=a; }
+  static white(){ return new Color("#FFFFFF"); } static black(){ return new Color("#000000"); }
+  css(){ const h=this.hex.replace("#",""); const n=parseInt(h.slice(0,6),16);
+    return `rgba(${n>>16},${(n>>8)&255},${n&255},${this.a})`; } }
+const mkF = (w, r) => (s) => ({ size:s, weight:w, rounded:r });
+const Font = { heavySystemFont:mkF(800), heavyRoundedSystemFont:mkF(800,true), boldRoundedSystemFont:mkF(700,true),
+  semiboldSystemFont:mkF(600), mediumSystemFont:mkF(500), boldSystemFont:mkF(700) };
+class Size { constructor(w,h){ this.width=w; this.height=h; } }
+class Rect { constructor(x,y,w,h){ Object.assign(this,{x,y,w,h}); } }
+class Path { constructor(){ this.r=[]; } addRoundedRect(r){ this.r.push(r); } }
+class DrawContext { constructor(){ this.c=document.createElement("canvas"); }
+  set size(s){ this._s=s; this.c.width=s.width*2; this.c.height=s.height*2; this.g=this.c.getContext("2d"); this.g.scale(2,2); }
+  setFillColor(c){ this.g.fillStyle=c.css(); } fillRect(r){ this.g.fillRect(r.x,r.y,r.w,r.h); }
+  addPath(p){ this.p=p; } fillPath(){ this.p.r.forEach(r=>{ this.g.beginPath(); this.g.roundRect(r.x,r.y,r.w,r.h,1.5); this.g.fill(); }); }
+  getImage(){ return { src:this.c.toDataURL() }; } }
+
+class Node {
+  constructor(el){ this.el=el; }
+}
+class WidgetText extends Node {
+  constructor(s){ super(document.createElement("span")); this.el.className="tx"; this.el.textContent=s; }
+  set font(f){ this.f=f; Object.assign(this.el.style,{ fontSize:f.size+"px", fontWeight:f.weight,
+    fontFamily: f.rounded ? '"SF Pro Rounded", "Arial Rounded MT Bold", system-ui' : "system-ui" }); }
+  set textColor(c){ this.el.style.color=c.css(); }
+  set lineLimit(n){} set minimumScaleFactor(m){ this.el.dataset.min=m; }
+  rightAlignText(){ this.el.style.textAlign="right"; } centerAlignText(){ this.el.style.textAlign="center"; }
+}
+class WidgetStack extends Node {
+  constructor(vertical=false){ super(document.createElement("div")); this.el.className="st";
+    this.el.style.flexDirection = vertical ? "column" : "row"; this.el.style.alignItems="center"; }
+  layoutVertically(){ this.el.style.flexDirection="column"; }
+  layoutHorizontally(){ this.el.style.flexDirection="row"; }
+  centerAlignContent(){ this.el.style.alignItems="center"; }
+  topAlignContent(){ this.el.style.alignItems="flex-start"; }
+  set size(s){ if(s.width){ this.el.style.width=s.width+"px"; this.el.style.flexShrink=0; }
+    if(s.height){ this.el.style.height=s.height+"px"; this.el.style.flexShrink=0; }
+    if(!s.width || !s.height) this.el.style.alignSelf="stretch"; }
+  set backgroundColor(c){ this.el.style.background=c.css(); }
+  set cornerRadius(r){ this.el.style.borderRadius=r+"px"; }
+  set borderColor(c){ this.el.style.borderStyle="solid"; this.el.style.borderColor=c.css(); }
+  set borderWidth(w){ this.el.style.borderWidth=w+"px"; }
+  setPadding(t,l,b,r){ this.el.style.padding=`${t}px ${r}px ${b}px ${l}px`; }
+  addStack(){ const s=new WidgetStack(); this.el.appendChild(s.el); return s; }
+  addText(t){ const x=new WidgetText(t); this.el.appendChild(x.el); return x; }
+  addSpacer(n){ const d=document.createElement("div");
+    if(n!=null){ d.style.flex=`0 0 ${n}px`; } else { d.style.flex="1 1 0"; d.style.minWidth="0"; d.style.minHeight="0"; }
+    this.el.appendChild(d); return d; }
+  addImage(img){ const i=document.createElement("img"); i.src=img.src; this.el.appendChild(i);
+    return { set imageSize(s){ i.style.width=s.width+"px"; i.style.height=s.height+"px"; } }; }
+}
+class ListWidget extends WidgetStack {
+  constructor(){ super(true); this.el.classList.add("widget"); this.setPadding(16,16,16,16); }
+}
+
+// Imita a SwiftUI: una pila con un Spacer flexible (directo o en una hija) ocupa todo el espacio ofrecido.
+function wants(el){
+  const dir = el.style.flexDirection || "column"; let x=false, y=false;
+  for (const c of el.children){
+    if (c.tagName==="DIV" && !c.classList.contains("st") && c.style.flex.startsWith("1")) { if(dir==="row") x=true; else y=true; }
+    if (c.classList.contains("st")) { const w=wants(c); x = x || (w.x && !c.style.width); y = y || (w.y && !c.style.height); }
+  }
+  el._w={x,y}; return el._w;
+}
+function applyFlex(el){
+  const dir = el.style.flexDirection || "column";
+  for (const c of el.children){
+    if (!c.classList.contains("st")) continue;
+    const w=c._w;
+    if (dir==="row"){ if(w.x && !c.style.width) c.style.flex="1 1 0"; if(w.y && !c.style.height) c.style.alignSelf="stretch"; }
+    else { if(w.y && !c.style.height) c.style.flex="1 1 0"; if(w.x && !c.style.width) c.style.alignSelf="stretch"; }
+    applyFlex(c);
+  }
+}
+function fitText(root){
+  wants(root); applyFlex(root);
+  root.querySelectorAll(".tx").forEach(t=>{
+    const min = parseFloat(t.dataset.min||"1"); let s=parseFloat(t.style.fontSize); const s0=s;
+    while(t.scrollWidth>t.clientWidth+0.5 && s>s0*min){ s-=0.5; t.style.fontSize=s+"px"; }
+  });
+}
+
+async function render(code, family, label, feedUrl){
+  const [w,h]=SIZES[family];
+  const cell=document.createElement("div"); cell.className="cell";
+  cell.innerHTML=`<b>${label}</b>`; document.getElementById("out").appendChild(cell);
+  const store={};
+  const env = {
+    Color, Font, Size, Rect, Path, DrawContext, ListWidget,
+    Device:{ screenSize:()=>({width:390,height:844}) },
+    config:{ runsInApp:false, runsInWidget:true, widgetFamily:family },
+    Keychain:{ contains:()=>false, get:()=>null, set:()=>{}, remove:()=>{} },
+    FileManager:{ local:()=>({ documentsDirectory:()=>"/d", joinPath:(a,b)=>a+"/"+b,
+      writeString:(p,s)=>store[p]=s, readString:(p)=>store[p], fileExists:(p)=>p in store }) },
+    Request: class { constructor(u){ this.url=u; this.headers={}; }
+      async loadJSON(){ const r=await fetch(this.url,{cache:"no-store"}); this.response={statusCode:r.status}; return r.json(); } },
+    Alert: class {},
+    Script:{ setWidget:(wd)=>{ wd.el.style.width=w+"px"; wd.el.style.height=h+"px";
+        if (family.startsWith("accessory")) { wd.el.style.background="#1c1c1e"; wd.el.style.padding="4px 8px"; }
+        cell.appendChild(wd.el); fitText(wd.el); }, complete:()=>{} },
+  };
+  let src = code;
+  if (feedUrl) src = src.replace(/feedUrl: ".*?",/, `feedUrl: "${feedUrl}",`).replace("useToken: true", "useToken: false");
+  try {
+    const fn = new (Object.getPrototypeOf(async function(){}).constructor)(...Object.keys(env), src);
+    await fn(...Object.values(env));
+  } catch(e){ const p=document.createElement("div"); p.className="err"; p.textContent=e.stack||e; cell.appendChild(p); }
+}
+
+(async()=>{
+  const code = await (await fetch("../scriptable/CLIPEAMOS.js",{cache:"no-store"})).text();
+  for (const f of ["small","medium","large"]) await render(code, f, f + " · feed public/clipeamos.json", "/public/clipeamos.json");
+  for (const f of ["medium","large"]) await render(code, f, f + " · casos de error", "/preview/feed-errores.json");
+  for (const f of ["medium","accessoryRectangular","accessoryCircular","accessoryInline"]) await render(code, f, f + " · demo integrada");
+  document.title += " ✓";
+})();
+</script>
+</body>
+</html>

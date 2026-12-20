@@ -1,0 +1,8 @@
+{
+  "_ayuda": "Cuentas que muestra el widget, en este orden. 'id' es interno (sin espacios) y enlaza con la autorizacion OAuth. Para sustituir una cuenta: cambia name/handle, pon un id nuevo y autorizala con tools/authorize.py. Para ocultarla sin borrar su historial: enabled=false.",
+  "accounts": [
+    { "id": "cuenta1", "name": "CLIPEAMOS", "handle": "@cuenta1", "enabled": true },
+    { "id": "cuenta2", "name": "CUENTA 2", "handle": "@cuenta2", "enabled": true },
+    { "id": "cuenta3", "name": "CUENTA 3", "handle": "@cuenta3", "enabled": true }
+  ]
+}
