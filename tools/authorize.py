@@ -99,7 +99,10 @@ def main():
     if "code" not in res:
         sys.exit(f"TikTok devolvio un error: {res.get('error')} {res.get('error_description', '')}")
 
-    tok = tiktok.exchange_code(client_key, client_secret, res["code"], REDIRECT_URI, verifier)
+    try:
+        tok = tiktok.exchange_code(client_key, client_secret, res["code"], REDIRECT_URI, verifier)
+    except tiktok.TikTokError as e:
+        sys.exit(f"TikTok rechazo el canje del codigo: {e}. Revisa client key/secret y vuelve a intentarlo.")
     granted = set((tok.get("scope") or "").split(","))
     missing = set(tiktok.SCOPES.split(",")) - granted
     if "video.list" in missing:
@@ -113,6 +116,11 @@ def main():
     print(f"\nTikTok confirma la cuenta: {who}  ({info.get('display_name', '')})")
     if missing:
         print(f"Aviso: permisos no concedidos: {', '.join(sorted(missing))}")
+    expected = (acc.get("handle") or "").lower()
+    if info.get("username") and expected and not expected.startswith("@cuenta") \
+            and "@" + info["username"].lower() != expected:
+        print(f"\n*** ATENCION: esperabamos {acc['handle']} pero has iniciado sesion como {who}. ***")
+        print("*** Responde N, cierra sesion en TikTok y repite con la cuenta correcta.      ***")
     if input(f"Guardar esta autorizacion como '{args.account_id}'? [s/N] ").strip().lower() != "s":
         sys.exit("Cancelado: no se ha guardado nada.")
 
@@ -134,7 +142,13 @@ def main():
     if not key_existed:
         print(f"Se ha creado la clave de cifrado en {tokens.LOCAL_KEY_FILE.relative_to(ROOT)}.")
         print("Copia su contenido al secreto de GitHub CLIPEAMOS_TOKENS_KEY (ver docs/INSTALACION.md).")
-    print("Recuerda subir el cambio a GitHub (git add secrets/tokens.enc config; git commit; git push).")
+
+    print("\n================ PRUEBA DE LA API CON DATOS REALES ================")
+    import probe  # noqa: E402  (mismo directorio tools/)
+    try:
+        probe.run(argparse.Namespace(account_id=args.account_id, wait=0))
+    except tiktok.TikTokError as e:
+        print(f"ERROR de la API de TikTok: {e} (codigo {e.code}, HTTP {e.status})")
 
 
 if __name__ == "__main__":

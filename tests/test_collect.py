@@ -14,6 +14,7 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "FEED_FILE", tmp_path / "feed.json")
     monkeypatch.setattr(storage, "TOTALS_DIR", tmp_path / "totals")
     monkeypatch.setattr(tokens, "TOKENS_FILE", tmp_path / "tokens.enc")
+    monkeypatch.setattr(tokens, "RUNTIME_TOKENS_FILE", tmp_path / "runtime-tokens.enc")
     key = Fernet.generate_key()
     monkeypatch.setenv("CLIPEAMOS_TOKENS_KEY", key.decode())
     monkeypatch.setenv("TIKTOK_CLIENT_KEY", "k")
@@ -39,7 +40,8 @@ def test_collect_rotates_token_and_survives_failures(tmp_path, monkeypatch):
 
     assert collect.main() == 0
     store = tokens.load_tokens(key)
-    assert store["a"]["refresh_token"] == "r2"        # token rotado guardado
+    assert store["a"]["refresh_token"] == "r2"        # token rotado guardado (gana sobre el de main)
+    assert (tmp_path / "runtime-tokens.enc").exists()
     feed = json.loads((tmp_path / "feed.json").read_text(encoding="utf-8"))
     a, b = feed["accounts"]
     assert a["handle"] == "@aa" and a["quality"] == "sin_datos" and a["public_videos"] == 2

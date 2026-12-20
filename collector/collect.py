@@ -55,7 +55,8 @@ def main() -> int:
                 new = tiktok.refresh(client_key, client_secret, tok["refresh_token"])
                 tok.update(new)
                 store[aid] = tok
-                tokens.save_tokens(key, store)   # guardar YA: el refresh token anterior ha muerto
+                # guardar YA: el refresh token anterior ha dejado de valer
+                tokens.save_tokens(key, store, tokens.RUNTIME_TOKENS_FILE)
                 log(f"{aid}: token refrescado")
         except tiktok.TikTokError as e:
             errors[aid] = f"No se pudo refrescar el token: {e}. Reautoriza la cuenta."

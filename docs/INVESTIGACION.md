@@ -60,8 +60,21 @@ Limitaciones honestas:
 * Cron cada hora en el minuto 23. Intervalo mínimo permitido: 5 min. GitHub avisa de que el cron **puede retrasarse en horas de mucha carga, sobre todo al inicio de cada hora** (por eso el minuto 23) ([eventos schedule](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)). El cálculo tolera retrasos.
 * Coste: repos públicos gratis; repos privados consumen del crédito incluido en GitHub Free (12 USD/mes ≈ 2.000 min de Linux). Una ejecución horaria ≈ 744 min/mes facturados → **dentro del gratuito** ([facturación](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions)).
 * En repos públicos los cron se desactivan tras 60 días sin actividad; aquí cada ejecución hace un commit, así que no aplica (y se recomienda repo **privado**).
-* Almacén: `data/state.json` (instantáneas por vídeo de ~30 h), `data/totals/AAAA-MM.csv` (histórico horario permanente y ligero) y `public/clipeamos.json` (lo que lee el widget).
+* Almacén: rama `data` del repositorio con `data/state.json` (instantáneas por vídeo de ~30 h), `data/totals/AAAA-MM.csv` (histórico horario permanente y ligero), `data/tokens.enc` y `public/clipeamos.json` (lo que lee el widget). La rama se **reescribe con un único commit** en cada ejecución: medí el estado (~0,3–0,8 MB) y con un commit por hora en `main` el repositorio superaría 1 GB al año; así se mantiene en pocos MB indefinidamente.
 * Alternativas evaluadas: Cloudflare Workers (cron + KV gratis, pero más piezas y tokens en otro proveedor), Google Apps Script (cuotas y OAuth más incómodos), tu PC con el Programador de tareas (descartado: requiere el PC encendido).
+
+## 4 bis. Sostenibilidad a largo plazo (coste 0 €)
+
+| Recurso | Límite | Uso previsto | Margen |
+|---|---|---|---|
+| GitHub Actions, repo privado (GitHub Free) | 12 USD/mes de cómputo incluido (≈ 2.000 min Linux) | 24 ejecuciones/día × ~1 min facturado = ~744 min/mes (≈ 4,5 USD) | ~63 % libre. Si se superase, GitHub **detiene** las ejecuciones, no cobra sin tarjeta y presupuesto configurados |
+| GitHub Actions, alternativa repo público | Ilimitado | — | Los tokens van cifrados, pero las cifras serían públicas |
+| Tamaño del repositorio | Recomendado < 1 GB | Pocos MB (rama `data` de un solo commit) | Amplio |
+| API TikTok `video.list` | 600 peticiones/min | 3 cuentas × (nº vídeos ÷ 20) por hora ≈ 20–60/hora | > 99 % libre |
+| Refresh token de TikTok | 180 días (rota en cada refresco) | Se renueva solo cada ~2 h | Solo caduca si el sistema está parado 180 días seguidos |
+| Token de lectura de GitHub (widget) | Caducidad máxima elegible | — | **Renovarlo una vez al año** (único mantenimiento previsto) |
+
+**Riesgo principal (no técnico): el modo sandbox de TikTok.** Las guías de revisión de TikTok dicen *"Apps must not be for private or personal use"*, así que una app de uso personal muy probablemente **no sería aprobada para producción**. La solución depende, por tanto, del **sandbox**, que la documentación permite usar sin revisión con hasta 10 cuentas propias y para el que **no indica caducidad**, pero tampoco garantiza que sea permanente ni que devuelva datos reales. Por eso lo primero es la prueba real con `tools/probe.py`, antes de configurar GitHub. Fuentes: [App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines), [Add a sandbox](https://developers.tiktok.com/docs/en/add-a-sandbox), [Register your app](https://developers.tiktok.com/docs/en/getting-started-create-an-app).
 
 ## 5. Widget en iOS
 

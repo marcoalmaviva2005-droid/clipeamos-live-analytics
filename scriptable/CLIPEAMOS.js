@@ -10,7 +10,7 @@
 const CONFIG = {
   // Repositorio privado: URL de la API de GitHub (necesita token en el Llavero).
   // Repositorio publico: puedes usar la URL raw.githubusercontent.com y poner useToken:false.
-  feedUrl: "https://api.github.com/repos/TU_USUARIO/clipeamos-live-analytics/contents/public/clipeamos.json?ref=main",
+  feedUrl: "https://api.github.com/repos/TU_USUARIO/clipeamos-live-analytics/contents/public/clipeamos.json?ref=data",
   useToken: true,
   keychainKey: "clipeamos.github.token", // el token NO se escribe en este archivo
   refreshMinutes: 30,                    // sugerencia a iOS; iOS decide el momento real
