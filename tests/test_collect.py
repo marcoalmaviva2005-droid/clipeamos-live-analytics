@@ -101,3 +101,17 @@ def test_dst_change_does_not_skip_days(tmp_path):
     days.record(MAD, "a", ts(2026, 3, 29, 13), {"x": vid(created, 1)}, ts(2026, 3, 28, 23, 30))
     days.record(MAD, "a", ts(2026, 3, 30, 1), {}, ts(2026, 3, 28, 23, 30))
     assert "gone" in days.get("2026-03-29")["accounts"]["a"]["x"]
+
+
+def test_only_first_three_videos_of_the_day_count(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    cfg = storage.load_config()
+    start = ts(2026, 12, 21, 0)
+    recs = {f"v{i}": {"created": start + 3600 * (i + 1), "points": [[start, 1000 * (i + 1), 0, 0, 0]]} for i in range(5)}
+    day = {"date": "2026-12-21", "accounts": {"a": recs, "b": {}}}
+    state = {"accounts": {"a": {"measured_at": start + 20000}, "b": {}}}
+    feed = build_feed(cfg, day, state, start + 20000, {})
+    a = feed["accounts"][0]
+    assert [v["id"] for v in a["videos"]] == ["v0", "v1", "v2"]
+    assert a["posted"] == 3 and a["views"] == 6000
+    assert feed["total"]["views"] == 6000

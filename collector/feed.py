@@ -42,6 +42,8 @@ def build_feed(cfg, day, state, now, errors, simulated=False):
                 "title": rec.get("title", ""),
                 "url": rec.get("url", ""),
             })
+        # Solo cuentan los 3 primeros videos del dia (desde las 00:00); los siguientes se ignoran
+        vids = vids[:goal]
         views = sum(v["views"] or 0 for v in vids)
         stale = measured is None or now - measured > STALE_S
         if not err and not stale:
