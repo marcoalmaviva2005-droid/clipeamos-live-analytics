@@ -147,6 +147,9 @@ function isAlert(feed) {
   return !feed || ageHours(feed.generated_at) >= CONFIG.staleHours || feed.accounts.some((a) => a.error);
 }
 function totalOf(feed) { return feed ? feed.total : { views: null, posted: 0, goal: 9, complete: false }; }
+// Total del dia en verde al llegar a 100.000 vistas
+const TOTAL_GOAL = 100000;
+function heroCol(t) { return (t.views || 0) >= TOTAL_GOAL ? COL.green : COL.ink; }
 function countText(t) { return t.posted + "/" + t.goal + " vídeos"; }
 
 // ---------- PIEZAS ----------
@@ -236,7 +239,7 @@ function buildSmall(w, feed, res) {
   lab.addSpacer();
   if (feed && feed.simulated) simBadge(lab, 7);
   const t = totalOf(feed);
-  blk(w, compact(t.views), F.hero(30), COL.ink, { scale: 0.5 });
+  blk(w, compact(t.views), F.hero(30), heroCol(t), { scale: 0.5 });
   blk(w, countText(t), F.small(9), COL.sub);
   w.addSpacer();
   (feed ? feed.accounts : []).slice(0, 3).forEach((a) => {
@@ -262,7 +265,7 @@ function buildMedium(w, feed, res) {
   L.addSpacer();
   blk(L, "VISTAS DE HOY", F.label(9), COL.sub);
   const t = totalOf(feed);
-  blk(L, compact(t.views), F.hero(32), COL.ink, { scale: 0.45 });
+  blk(L, compact(t.views), F.hero(32), heroCol(t), { scale: 0.45 });
   blk(L, countText(t), F.small(10), COL.sub);
   L.addSpacer();
   blk(L, updatedLabel(feed, res), F.small(9), isAlert(feed) ? COL.red : COL.sub, { scale: 0.8 });
@@ -298,7 +301,7 @@ function buildLarge(w, feed, res) {
   blk(w, "VISTAS DE LOS VÍDEOS PUBLICADOS HOY", F.label(10), COL.sub);
   const t = totalOf(feed);
   const hero = w.addStack(); hero.bottomAlignContent();
-  txt(hero, compact(t.views), F.hero(44), COL.ink, { scale: 0.5 });
+  txt(hero, compact(t.views), F.hero(44), heroCol(t), { scale: 0.5 });
   hero.addSpacer();
   const cnt = hero.addStack(); cnt.layoutVertically();
   blk(cnt, t.posted + "/" + t.goal, F.num(20), COL.ink, { right: true });
