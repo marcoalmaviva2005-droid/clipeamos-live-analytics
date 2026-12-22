@@ -115,3 +115,16 @@ def test_only_first_three_videos_of_the_day_count(tmp_path, monkeypatch):
     assert [v["id"] for v in a["videos"]] == ["v0", "v1", "v2"]
     assert a["posted"] == 3 and a["views"] == 6000
     assert feed["total"]["views"] == 6000
+
+
+def test_deleted_and_excluded_videos_free_their_slot(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    cfg = dict(storage.load_config(), exclude={"2026-12-22": ["v2"]})
+    start = ts(2026, 12, 22, 0)
+    recs = {f"v{i}": {"created": start + 3600 * (i + 1), "points": [[start, 1000 * (i + 1), 0, 0, 0]]} for i in range(5)}
+    recs["v0"]["gone"] = start + 9000
+    day = {"date": "2026-12-22", "accounts": {"a": recs}}
+    state = {"accounts": {"a": {"measured_at": start + 20000}}}
+    a = build_feed(cfg, day, state, start + 20000, {})["accounts"][0]
+    assert [v["id"] for v in a["videos"]] == ["v1", "v3", "v4"]
+    assert a["views"] == 2000 + 4000 + 5000

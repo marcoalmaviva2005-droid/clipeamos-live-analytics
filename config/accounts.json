@@ -1,8 +1,9 @@
 {
-  "_ayuda": "Cuentas que muestra el widget, en este orden. 'id' es interno (sin espacios) y enlaza con la autorizacion OAuth. Para sustituir una cuenta: cambia name/handle, pon un id nuevo y autorizala con tools/authorize.py. Para ocultarla sin borrar su historial: enabled=false. daily_goal = videos por cuenta y dia; milestone = vistas a partir de las que una publicacion se marca en verde; timezone = zona en la que empieza y acaba el dia.",
+  "_ayuda": "Cuentas que muestra el widget, en este orden. 'id' es interno (sin espacios) y enlaza con la autorizacion OAuth. Para sustituir una cuenta: cambia name/handle, pon un id nuevo y autorizala con tools/authorize.py. Para ocultarla sin borrar su historial: enabled=false. daily_goal = videos por cuenta y dia; milestone = vistas a partir de las que una publicacion se marca en verde; exclude = videos que no cuentan, por fecha; timezone = zona en la que empieza y acaba el dia.",
   "timezone": "Europe/Madrid",
   "daily_goal": 3,
   "milestone": 10000,
+  "exclude": { "2026-12-22": ["7722073978650578198"] },
   "accounts": [
     { "id": "influenciados", "name": "INFLUENCIADOS", "handle": "@_influenciados", "enabled": true },
     { "id": "redsound", "name": "REDSOUND", "handle": "@_redsound", "enabled": true },

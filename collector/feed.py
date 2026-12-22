@@ -42,8 +42,10 @@ def build_feed(cfg, day, state, now, errors, simulated=False):
                 "title": rec.get("title", ""),
                 "url": rec.get("url", ""),
             })
-        # Solo cuentan los 3 primeros videos del dia (desde las 00:00); los siguientes se ignoran
-        vids = vids[:goal]
+        # Solo cuentan los 3 primeros videos del dia (desde las 00:00); los siguientes se ignoran.
+        # Un video borrado, o excluido a mano en config ("exclude"), deja su hueco al siguiente.
+        skip = set(cfg.get("exclude", {}).get(day["date"], []))
+        vids = [v for v in vids if not v["gone"] and v["id"] not in skip][:goal]
         views = sum(v["views"] or 0 for v in vids)
         stale = measured is None or now - measured > STALE_S
         if not err and not stale:
