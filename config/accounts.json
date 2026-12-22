@@ -3,7 +3,7 @@
   "timezone": "Europe/Madrid",
   "daily_goal": 3,
   "milestone": 10000,
-  "exclude": { "2026-12-22": ["7722119902349331714"] },
+  "exclude": { "2026-12-22": ["7722073978650578198"] },
   "accounts": [
     { "id": "influenciados", "name": "INFLUENCIADOS", "handle": "@_influenciados", "enabled": true },
     { "id": "redsound", "name": "REDSOUND", "handle": "@_redsound", "enabled": true },
