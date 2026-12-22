@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "23 * * * *"   # cada hora en el minuto 23 (evita la congestion de las :00)
   workflow_dispatch: {}
+  push:                    # un cambio de configuracion o de calculo se aplica al momento
+    branches: [main]
+    paths: ["config/**", "collector/**", ".github/workflows/collect.yml"]
 
 permissions:
   contents: write
