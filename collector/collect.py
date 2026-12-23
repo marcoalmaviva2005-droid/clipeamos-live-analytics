@@ -17,6 +17,7 @@ import time
 
 from . import storage, tiktok, tokens
 from .feed import build_feed
+from .radar import build_radar, save_covers
 
 REFRESH_MARGIN_S = 20 * 60
 
@@ -34,6 +35,7 @@ def main() -> int:
     client_key = os.environ.get("TIKTOK_CLIENT_KEY", "")
     client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "")
     errors = {}
+    covers = {}
 
     try:
         key = tokens.load_key()
@@ -83,6 +85,7 @@ def main() -> int:
             continue
         days.record(zone, aid, t0, videos, since)
         acc_state["measured_at"] = t0
+        covers.update({vid: v["cover"] for vid, v in videos.items() if v.get("cover")})
         today = storage.day_of(t0, zone)
         n_today = sum(1 for v in videos.values() if storage.day_of(v["created"], zone) == today)
         log(f"{aid}: {len(videos)} videos en {storage.TRACK_DAYS} dias, {n_today} publicados hoy")
@@ -92,6 +95,12 @@ def main() -> int:
     now = int(time.time())
     feed = build_feed(cfg, days.get(storage.day_of(now, zone)), state, now, errors)
     storage.write_json(storage.FEED_FILE, feed)
+    recent = [days.get(storage.day_of(now - k * 86400, zone)) for k in range(storage.TRACK_DAYS)]
+    radar = build_radar(cfg, recent, state, now)
+    have = save_covers(covers, [v["id"] for v in radar["videos"]], storage.FEED_FILE.parent / "covers", log)
+    for v in radar["videos"]:
+        v["cover"] = f"covers/{v['id']}.jpg" if v["id"] in have else ""
+    storage.write_json(storage.FEED_FILE.parent / "radar.json", radar, compact=True)
     log(f"HOY {feed['date']}: {feed['total']['views']} vistas, "
         f"{feed['total']['posted']}/{feed['total']['goal']} videos")
     return 0

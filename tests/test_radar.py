@@ -1,0 +1,41 @@
+from collector.radar import build_radar, gained, last_gain, save_covers, views_at
+
+H = 3600
+T = 1_797_000_000
+
+
+def pts(*pairs):
+    return [[T + int(h * H), v, 0, 0, 0] for h, v in pairs]
+
+
+def test_views_at_interpolates_and_is_zero_before_publishing():
+    p = pts((1, 100), (3, 300))
+    assert views_at(T, p, T - 5) == 0
+    assert views_at(T, p, T + 2 * H) == 200
+    assert views_at(T, p, T + 9 * H) == 300
+
+
+def test_last_gain_uses_a_real_reading_at_least_45_min_older():
+    assert last_gain(T, pts((1, 100), (2, 150), (2.2, 160))) == (60, 72)
+    assert last_gain(T, pts((0.5, 40))) == (40, 30)
+    assert last_gain(T - 90 * H, pts((0, 5000))) == (0, 0)
+
+
+def test_gained_never_counts_views_from_before_tracking():
+    assert gained(T - 90 * H, pts((0, 5000), (1, 5100)), T - 10 * H) == 100
+
+
+def test_radar_lists_every_video_except_deleted_sorted_by_pace():
+    cfg = {"timezone": "Europe/Madrid", "accounts": [{"id": "a", "name": "A"}]}
+    recs = {str(i): {"created": T, "points": pts((1, 10), (2, 10 + i))} for i in range(6)}
+    recs["5"]["gone"] = T
+    r = build_radar(cfg, [{"accounts": {"a": recs}}], {"accounts": {}}, T + 2 * H)
+    assert [v["id"] for v in r["videos"]] == ["4", "3", "2", "1", "0"]
+    assert all(len(v["curve"]) == 24 and sum(v["curve"]) == v["views"] for v in r["videos"])
+    assert r["total"]["videos"] == 5
+
+
+def test_covers_failure_is_harmless_and_old_ones_go(tmp_path):
+    (tmp_path / "old.jpg").write_bytes(b"x")
+    assert save_covers({"n": "file:///no/existe"}, ["n"], tmp_path, lambda m: None) == set()
+    assert not (tmp_path / "old.jpg").exists()

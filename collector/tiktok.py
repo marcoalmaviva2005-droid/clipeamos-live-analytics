@@ -18,7 +18,7 @@ API = "https://open.tiktokapis.com/v2"
 AUTHORIZE_URL = "https://www.tiktok.com/v2/auth/authorize/"
 SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list"
 USER_FIELDS = "open_id,display_name,username,follower_count,video_count,likes_count"
-VIDEO_FIELDS = "id,create_time,view_count,like_count,comment_count,share_count,title,share_url"
+VIDEO_FIELDS = "id,create_time,view_count,like_count,comment_count,share_count,title,share_url,cover_image_url"
 MAX_PAGES = 10  # solo se leen los videos recientes; 200 como tope de seguridad
 
 
@@ -131,6 +131,7 @@ def recent_videos(access_token, since_ts):
                     "shares": int(v.get("share_count") or 0),
                     "title": (v.get("title") or "")[:80],
                     "url": (v.get("share_url") or "").split("?")[0],
+                    "cover": v.get("cover_image_url") or "",
                 }
         if not data.get("has_more") or (page and all(int(v["create_time"]) < since_ts for v in page)):
             return videos
