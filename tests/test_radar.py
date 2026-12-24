@@ -1,3 +1,6 @@
+from zoneinfo import ZoneInfo
+
+from collector.storage import day_start
 from collector.radar import build_radar, gained, last_gain, save_covers, views_at
 
 H = 3600
@@ -42,6 +45,15 @@ def test_videos_outside_campaigns_are_listed_but_do_not_add_up():
     r = build_radar(cfg, [{"accounts": {"a": recs}}], {"accounts": {}}, T + H)
     assert {v["id"]: v["campaign"] for v in r["videos"]} == {"si": True, "no": False}
     assert (r["total"]["views"], r["total"]["day"], r["total"]["videos"]) == (100, 100, 1)
+
+
+def test_marks_are_the_views_at_the_start_of_each_day():
+    cfg = {"timezone": "Europe/Madrid", "accounts": [{"id": "a", "name": "A"}]}
+    mid = day_start(T, ZoneInfo("Europe/Madrid"))
+    p = [[mid - 2 * H, 100, 0, 0, 0], [mid, 300, 0, 0, 0], [mid + H, 450, 0, 0, 0]]
+    recs = {"x": {"created": mid - 5 * H, "points": p}}
+    v = build_radar(cfg, [{"accounts": {"a": recs}}], {"accounts": {}}, mid + H)["videos"][0]
+    assert v["marks"] == [0, 0, 0, 0, 0, 0, 300] and v["today"] == 150
 
 
 def test_covers_failure_is_harmless_and_old_ones_go(tmp_path):

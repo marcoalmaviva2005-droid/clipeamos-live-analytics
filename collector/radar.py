@@ -3,6 +3,7 @@
 Las vistas son contadores reales de TikTok. "gain" es la diferencia real entre la ultima
 lectura y otra anterior, y "gain_min" los minutos que pasaron entre las dos. "curve" reparte
 las vistas entre horas exactas interpolando lecturas: sirve para dibujar, no como cifra.
+"marks" son las vistas al empezar cada uno de los ultimos 7 dias (el ultimo es hoy).
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from .feed import iso
 
 MIN_GAP_S = 45 * 60
 HOURS = 24
+DAYS = 7
 COVER_SIZE = (150, 200)
 
 
@@ -65,6 +67,9 @@ def is_campaign(cfg, title):
 def build_radar(cfg, days, state, now):
     zone = storage.tz(cfg)
     midnight = storage.day_start(now, zone)
+    starts = [midnight]
+    while len(starts) < DAYS:
+        starts.insert(0, storage.day_start(starts[0] - 12 * 3600, zone))
     videos, accounts = [], []
     for acc in cfg["accounts"]:
         if not acc.get("enabled", True):
@@ -85,6 +90,7 @@ def build_radar(cfg, days, state, now):
                     "id": vid, "account": aid, "created": created, "views": pts[-1][1],
                     "gain": gain, "gain_min": minutes,
                     "today": today, "day": last, "campaign": counts,
+                    "marks": [round(views_at(created, pts, t)) for t in starts],
                     "rate": round(gain * 60 / minutes) if minutes else 0,
                     "curve": [max(0, round(b - a)) for a, b in zip(marks, marks[1:])],
                     "title": rec.get("title", ""), "url": rec.get("url", ""),
