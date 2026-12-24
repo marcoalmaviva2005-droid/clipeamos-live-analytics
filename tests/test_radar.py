@@ -35,6 +35,15 @@ def test_radar_lists_every_video_except_deleted_sorted_by_pace():
     assert r["total"]["videos"] == 5
 
 
+def test_videos_outside_campaigns_are_listed_but_do_not_add_up():
+    cfg = {"timezone": "Europe/Madrid", "not_campaign": ["cruzcafune"], "accounts": [{"id": "a", "name": "A"}]}
+    recs = {"si": {"created": T, "title": "#sharapova", "points": pts((1, 100))},
+            "no": {"created": T, "title": "#CruzCafune #lyrics", "points": pts((1, 9000))}}
+    r = build_radar(cfg, [{"accounts": {"a": recs}}], {"accounts": {}}, T + H)
+    assert {v["id"]: v["campaign"] for v in r["videos"]} == {"si": True, "no": False}
+    assert (r["total"]["views"], r["total"]["day"], r["total"]["videos"]) == (100, 100, 1)
+
+
 def test_covers_failure_is_harmless_and_old_ones_go(tmp_path):
     (tmp_path / "old.jpg").write_bytes(b"x")
     assert save_covers({"n": "file:///no/existe"}, ["n"], tmp_path, lambda m: None) == set()

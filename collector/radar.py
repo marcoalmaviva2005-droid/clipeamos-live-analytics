@@ -56,6 +56,12 @@ def last_gain(created, points):
     return max(0, last[1] - ref[1]), max(1, round((last[0] - ref[0]) / 60))
 
 
+def is_campaign(cfg, title):
+    """False si el titulo lleva una etiqueta de config "not_campaign": sus vistas no suman."""
+    words = str(title or "").lower().replace("#", " ").split()
+    return not any(t.lower().lstrip("#") in words for t in cfg.get("not_campaign", []))
+
+
 def build_radar(cfg, days, state, now):
     zone = storage.tz(cfg)
     midnight = storage.day_start(now, zone)
@@ -73,16 +79,21 @@ def build_radar(cfg, days, state, now):
                 created, end = rec["created"], pts[-1][0]
                 gain, minutes = last_gain(created, pts)
                 marks = [views_at(created, pts, end - 3600 * k) for k in range(HOURS, -1, -1)]
+                today, last = gained(created, pts, midnight), gained(created, pts, now - 86400)
+                counts = is_campaign(cfg, rec.get("title"))
                 videos.append({
                     "id": vid, "account": aid, "created": created, "views": pts[-1][1],
                     "gain": gain, "gain_min": minutes,
+                    "today": today, "day": last, "campaign": counts,
                     "rate": round(gain * 60 / minutes) if minutes else 0,
                     "curve": [max(0, round(b - a)) for a, b in zip(marks, marks[1:])],
                     "title": rec.get("title", ""), "url": rec.get("url", ""),
                 })
+                if not counts:
+                    continue
                 total["views"] += pts[-1][1]
-                total["today"] += gained(created, pts, midnight)
-                total["day"] += gained(created, pts, now - 86400)
+                total["today"] += today
+                total["day"] += last
                 total["videos"] += 1
         accounts.append({"id": aid, "name": acc.get("name") or aid, **total,
                          "measured_at": iso(state["accounts"].get(aid, {}).get("measured_at"))})
