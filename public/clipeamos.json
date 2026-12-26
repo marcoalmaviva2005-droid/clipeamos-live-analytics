@@ -1,0 +1,127 @@
+{
+  "schema": 2,
+  "brand": "CLIPEAMOS",
+  "simulated": false,
+  "generated_at": "2026-12-26T16:56:57Z",
+  "date": "2026-12-26",
+  "timezone": "Europe/Madrid",
+  "metric": "Visualizaciones de los vídeos publicados hoy (contador de TikTok en la última lectura)",
+  "milestone": 10000,
+  "total": {
+    "views": 14299,
+    "posted": 7,
+    "goal": 9,
+    "complete": true
+  },
+  "accounts": [
+    {
+      "id": "influenciados",
+      "name": "INFLUENCIADOS",
+      "handle": "@_influenciados",
+      "views": 4275,
+      "posted": 2,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "7723614809509432598",
+          "published": "2026-12-26T14:10:28Z",
+          "time": "15:10",
+          "views": 4054,
+          "hit": false,
+          "gone": false,
+          "title": "#anitarqp #erra #anitarqpyerra #erraelquesito #pareja",
+          "url": "https://www.tiktok.com/@_influenciados/video/7723614809509432598"
+        },
+        {
+          "id": "7723650528063786262",
+          "published": "2026-12-26T16:28:57Z",
+          "time": "17:28",
+          "views": 221,
+          "hit": false,
+          "gone": false,
+          "title": "#anitarqp #erra #anitarqpyerra #erraelquesito #pareja ",
+          "url": "https://www.tiktok.com/@_influenciados/video/7723650528063786262"
+        }
+      ],
+      "measured_at": "2026-12-26T16:56:54Z",
+      "stale": false,
+      "error": null
+    },
+    {
+      "id": "redsound",
+      "name": "REDSOUND",
+      "handle": "@_redsound",
+      "views": 1835,
+      "posted": 2,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "7723588469015989526",
+          "published": "2026-12-26T12:28:08Z",
+          "time": "13:28",
+          "views": 838,
+          "hit": false,
+          "gone": false,
+          "title": "#metrikacore #madrefundadora #metrika #raxet #hombres",
+          "url": "https://www.tiktok.com/@_redsound/video/7723588469015989526"
+        },
+        {
+          "id": "7723627150233931010",
+          "published": "2026-12-26T14:58:12Z",
+          "time": "15:58",
+          "views": 997,
+          "hit": false,
+          "gone": false,
+          "title": "#metrikacore #madrefundadora #metrika #raxet #raxet ",
+          "url": "https://www.tiktok.com/@_redsound/video/7723627150233931010"
+        }
+      ],
+      "measured_at": "2026-12-26T16:56:55Z",
+      "stale": false,
+      "error": null
+    },
+    {
+      "id": "almaviva",
+      "name": "ALMAVIVA",
+      "handle": "@_almaviva",
+      "views": 8189,
+      "posted": 3,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "7723580196384738582",
+          "published": "2026-12-26T11:56:03Z",
+          "time": "12:56",
+          "views": 1312,
+          "hit": false,
+          "gone": false,
+          "title": "#metrika #metrikacore #madrefundadora #plakata #hombres ",
+          "url": "https://www.tiktok.com/@_almaviva/video/7723580196384738582"
+        },
+        {
+          "id": "7723587240407862550",
+          "published": "2026-12-26T12:23:24Z",
+          "time": "13:23",
+          "views": 5413,
+          "hit": false,
+          "gone": false,
+          "title": "#metrika #metrikacore #madrefundadora #plakata #baddie ",
+          "url": "https://www.tiktok.com/@_almaviva/video/7723587240407862550"
+        },
+        {
+          "id": "7723625818273893654",
+          "published": "2026-12-26T14:53:05Z",
+          "time": "15:53",
+          "views": 1464,
+          "hit": false,
+          "gone": false,
+          "title": "#metrika #metrikacore #madrefundadora #plakata #baddie ",
+          "url": "https://www.tiktok.com/@_almaviva/video/7723625818273893654"
+        }
+      ],
+      "measured_at": "2026-12-26T16:56:57Z",
+      "stale": false,
+      "error": null
+    }
+  ]
+}
