@@ -60,3 +60,12 @@ def test_covers_failure_is_harmless_and_old_ones_go(tmp_path):
     (tmp_path / "old.jpg").write_bytes(b"x")
     assert save_covers({"n": "file:///no/existe"}, ["n"], tmp_path, lambda m: None) == set()
     assert not (tmp_path / "old.jpg").exists()
+
+
+def test_next_video_of_an_account_is_not_campaign():
+    cfg = {"timezone": "Europe/Madrid", "accounts": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}],
+           "not_campaign_next": [{"account": "a", "after": T}]}
+    rec = lambda c: {"created": c, "points": pts((c, 0), (T + 3 * H, 100))}
+    days = [{"accounts": {"a": {"antes": rec(T - H), "este": rec(T + 60), "otro": rec(T + H)}, "b": {"b1": rec(T + 60)}}}]
+    r = build_radar(cfg, days, {"accounts": {}}, T + 3 * H)
+    assert {v["id"] for v in r["videos"] if not v["campaign"]} == {"este"}

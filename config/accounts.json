@@ -5,6 +5,7 @@
   "milestone": 10000,
   "exclude": { "2026-12-22": ["7722073978650578198"] },
   "not_campaign": ["cruzcafune", "cruzzi", "cangrinaje"],
+  "not_campaign_next": [{ "account": "redsound", "after": 1798737300 }],
   "accounts": [
     { "id": "influenciados", "name": "INFLUENCIADOS", "handle": "@_influenciados", "enabled": true },
     { "id": "redsound", "name": "REDSOUND", "handle": "@_redsound", "enabled": true },

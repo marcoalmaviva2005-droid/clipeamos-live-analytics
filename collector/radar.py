@@ -58,13 +58,29 @@ def last_gain(created, points):
     return max(0, last[1] - ref[1]), max(1, round((last[0] - ref[0]) / 60))
 
 
-def is_campaign(cfg, title):
-    """False si el titulo lleva una etiqueta de config "not_campaign": sus vistas no suman."""
+def is_campaign(cfg, title, vid=None):
+    """False si el video esta en config "not_campaign_ids" o su titulo lleva una etiqueta de
+    "not_campaign": sus vistas no suman."""
+    if vid is not None and str(vid) in map(str, cfg.get("not_campaign_ids", [])):
+        return False
     words = str(title or "").lower().replace("#", " ").split()
     return not any(t.lower().lstrip("#") in words for t in cfg.get("not_campaign", []))
 
 
+def next_ones(cfg, days):
+    """Config "not_campaign_next": el primer video que esa cuenta suba desde "after" (en 6 horas)
+    no es de campana. Sirve para avisar antes de subirlo, cuando aun no tiene id."""
+    out = []
+    for rule in cfg.get("not_campaign_next", []):
+        found = [(rec["created"], vid) for day in days
+                 for vid, rec in day["accounts"].get(rule["account"], {}).items()
+                 if 0 <= rec["created"] - rule["after"] <= 6 * 3600]
+        out += [min(found)[1]] if found else []
+    return out
+
+
 def build_radar(cfg, days, state, now):
+    cfg = {**cfg, "not_campaign_ids": [*cfg.get("not_campaign_ids", []), *next_ones(cfg, days)]}
     zone = storage.tz(cfg)
     midnight = storage.day_start(now, zone)
     starts = [midnight]
@@ -85,7 +101,7 @@ def build_radar(cfg, days, state, now):
                 gain, minutes = last_gain(created, pts)
                 marks = [views_at(created, pts, end - 3600 * k) for k in range(HOURS, -1, -1)]
                 today, last = gained(created, pts, midnight), gained(created, pts, now - 86400)
-                counts = is_campaign(cfg, rec.get("title"))
+                counts = is_campaign(cfg, rec.get("title"), vid)
                 videos.append({
                     "id": vid, "account": aid, "created": created, "views": pts[-1][1],
                     "gain": gain, "gain_min": minutes,
