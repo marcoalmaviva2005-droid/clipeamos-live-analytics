@@ -7,6 +7,7 @@
   "not_campaign": ["cruzcafune", "cruzzi", "cangrinaje"],
   "not_campaign_ids": ["7725943291727875350", "7725943728103230742"],
   "not_campaign_next": [{ "account": "redsound", "after": 1798737300 }],
+  "not_campaign_since": { "redsound": 1798833600, "almaviva": 1798833600 },
   "accounts": [
     { "id": "influenciados", "name": "INFLUENCIADOS", "handle": "@_influenciados", "enabled": true },
     { "id": "redsound", "name": "REDSOUND", "handle": "@_redsound", "enabled": true },

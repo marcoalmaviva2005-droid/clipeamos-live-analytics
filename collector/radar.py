@@ -79,6 +79,13 @@ def next_ones(cfg, days):
     return out
 
 
+def growing(cfg, account, created):
+    """Config "not_campaign_since": todo lo que esa cuenta suba desde esa hora es para crecer,
+    no de campana. Lo anterior sigue contando."""
+    since = cfg.get("not_campaign_since", {}).get(account)
+    return since is not None and created >= since
+
+
 def build_radar(cfg, days, state, now):
     cfg = {**cfg, "not_campaign_ids": [*cfg.get("not_campaign_ids", []), *next_ones(cfg, days)]}
     zone = storage.tz(cfg)
@@ -101,7 +108,7 @@ def build_radar(cfg, days, state, now):
                 gain, minutes = last_gain(created, pts)
                 marks = [views_at(created, pts, end - 3600 * k) for k in range(HOURS, -1, -1)]
                 today, last = gained(created, pts, midnight), gained(created, pts, now - 86400)
-                counts = is_campaign(cfg, rec.get("title"), vid)
+                counts = is_campaign(cfg, rec.get("title"), vid) and not growing(cfg, aid, created)
                 videos.append({
                     "id": vid, "account": aid, "created": created, "views": pts[-1][1],
                     "gain": gain, "gain_min": minutes,

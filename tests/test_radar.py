@@ -62,6 +62,16 @@ def test_covers_failure_is_harmless_and_old_ones_go(tmp_path):
     assert not (tmp_path / "old.jpg").exists()
 
 
+def test_account_that_only_grows_since_a_moment():
+    cfg = {"timezone": "Europe/Madrid", "accounts": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}],
+           "not_campaign_since": {"a": T}}
+    rec = lambda c: {"created": c, "points": pts((c, 0), (T + 3 * H, 100))}
+    days = [{"accounts": {"a": {"antes": rec(T - H), "uno": rec(T + 60), "dos": rec(T + H)}, "b": {"b1": rec(T + 60)}}}]
+    r = build_radar(cfg, days, {"accounts": {}}, T + 3 * H)
+    assert {v["id"] for v in r["videos"] if not v["campaign"]} == {"uno", "dos"}
+    assert r["total"]["videos"] == 2
+
+
 def test_next_video_of_an_account_is_not_campaign():
     cfg = {"timezone": "Europe/Madrid", "accounts": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}],
            "not_campaign_next": [{"account": "a", "after": T}]}
