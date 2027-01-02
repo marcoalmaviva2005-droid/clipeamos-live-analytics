@@ -1,0 +1,117 @@
+{
+  "schema": 2,
+  "brand": "CLIPEAMOS",
+  "simulated": false,
+  "generated_at": "2027-01-02T11:53:59Z",
+  "date": "2027-01-02",
+  "timezone": "Europe/Madrid",
+  "metric": "Visualizaciones de los vídeos publicados hoy (contador de TikTok en la última lectura)",
+  "milestone": 10000,
+  "total": {
+    "views": 122190,
+    "posted": 6,
+    "goal": 9,
+    "complete": true
+  },
+  "accounts": [
+    {
+      "id": "influenciados",
+      "name": "INFLUENCIADOS",
+      "handle": "@_influenciados",
+      "views": 119695,
+      "posted": 3,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "7726085724818214146",
+          "published": "2027-01-02T05:59:56Z",
+          "time": "06:59",
+          "views": 6826,
+          "hit": false,
+          "gone": false,
+          "title": "#martadiaz #marlon #martaymarlon #pareja #influenciados ",
+          "url": "https://www.tiktok.com/@_influenciados/video/7726085724818214146"
+        },
+        {
+          "id": "7726120535309995286",
+          "published": "2027-01-02T08:14:07Z",
+          "time": "09:14",
+          "views": 7016,
+          "hit": false,
+          "gone": false,
+          "title": "@ERRA EL QUESITO @anitarqp #influenciados #anitarqp #erra #erraelquesito #shippe",
+          "url": "https://www.tiktok.com/@_influenciados/video/7726120535309995286"
+        },
+        {
+          "id": "7726143319025143062",
+          "published": "2027-01-02T09:42:27Z",
+          "time": "10:42",
+          "views": 105853,
+          "hit": true,
+          "gone": false,
+          "title": "#luciabellido #lamineyamal #inesgarcia #influenciados",
+          "url": "https://www.tiktok.com/@_influenciados/video/7726143319025143062"
+        }
+      ],
+      "measured_at": "2027-01-02T11:53:55Z",
+      "stale": false,
+      "error": null
+    },
+    {
+      "id": "redsound",
+      "name": "REDSOUND",
+      "handle": "@_redsound",
+      "views": 2049,
+      "posted": 2,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "7726115528313507094",
+          "published": "2027-01-02T07:55:09Z",
+          "time": "08:55",
+          "views": 1197,
+          "hit": false,
+          "gone": false,
+          "title": "#lapantera #carcel #filipenses #grmy #redsound",
+          "url": "https://www.tiktok.com/@_redsound/video/7726115528313507094"
+        },
+        {
+          "id": "7726157511442615574",
+          "published": "2027-01-02T10:37:30Z",
+          "time": "11:37",
+          "views": 852,
+          "hit": false,
+          "gone": false,
+          "title": "#cruzcafune #cruzzi #redsound #canarias ",
+          "url": "https://www.tiktok.com/@_redsound/video/7726157511442615574"
+        }
+      ],
+      "measured_at": "2027-01-02T11:53:57Z",
+      "stale": false,
+      "error": null
+    },
+    {
+      "id": "almaviva",
+      "name": "ALMAVIVA",
+      "handle": "@_almaviva",
+      "views": 446,
+      "posted": 1,
+      "goal": 3,
+      "videos": [
+        {
+          "id": "7726145787217972502",
+          "published": "2027-01-02T09:52:08Z",
+          "time": "10:52",
+          "views": 446,
+          "hit": false,
+          "gone": false,
+          "title": "#ctangana #elmadrileño #pucho #crema #llorandoenlalimo ",
+          "url": "https://www.tiktok.com/@_almaviva/video/7726145787217972502"
+        }
+      ],
+      "measured_at": "2027-01-02T11:53:58Z",
+      "stale": false,
+      "error": null
+    }
+  ]
+}
